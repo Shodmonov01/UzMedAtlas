@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { CaretRight, MapPin, Phone, Plus, Stethoscope, Trash, UsersThree } from "@phosphor-icons/react";
+import { CaretRight, MapPin, Plus, Trash } from "@phosphor-icons/react";
 import { cabinetMe, deleteCabinetBranch, fetchCabinetBranches, fetchCabinetClinic } from "@/shared/api/cabinet";
 import { CITY_LABELS } from "@/shared/api/client";
-import { useLang } from "@/shared/i18n/lang";
+import { clinicName, useLang } from "@/shared/i18n/lang";
 import { WsLoading } from "@/widgets/workspace/Workspace";
 import { useEditGate } from "@/widgets/cabinet/useEditGate";
 
@@ -12,9 +12,10 @@ export const Route = createFileRoute("/cabinet/clinics/$id/branches/")({
   component: BranchesListPage,
 });
 
-/** The clinic's branches: one card each (city, phone, doctors, services) that opens its editor, and "Add a branch". */
+/** The clinic's branches, in the cabinet's dashboard look: a large title with "Add a branch", and a table (branch and
+ *  city, phone, doctors, services) whose rows open the branch's editor. */
 function BranchesListPage() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const auth = useQuery({ queryKey: ["cabinet-me"], queryFn: cabinetMe, retry: false });
@@ -36,74 +37,102 @@ function BranchesListPage() {
   }
 
   const locked = gate.locked;
-  const list = (branches.data || []).filter(Boolean);
+  const list = (branches.data || []).flatMap((branch) => (branch ? [branch] : []));
   const addButton = !locked ? (
     <Link to="/cabinet/clinics/$id/branches/new" params={{ id }} className="cab-btn is-ink is-big">
       <Plus size={18} weight="bold" />
       {t({ uz: "Filial qoʻshish", ru: "Добавить филиал", en: "Add a branch" })}
     </Link>
   ) : null;
+  const doctorsLabel = t({ uz: "Shifokorlar", ru: "Врачи", en: "Doctors" });
+  const servicesLabel = t({ uz: "Xizmatlar", ru: "Услуги", en: "Services" });
 
   return (
     <div className="ce-page">
-      <div className="cab-head">
+      <header className="lx-head">
         <div className="min-w-0">
+          <p className="lx-eyebrow">{clinicName(clinic.data, lang)}</p>
           <h1>{t({ uz: "Filiallar", ru: "Филиалы", en: "Branches" })}</h1>
-          <p>{t({ uz: "Har bir filialning katalogda oʻz sahifasi bor. Tekshiruvga kamida bitta manzil va telefonli filial kerak.", ru: "У каждого филиала своя страница в каталоге. Для проверки нужен хотя бы один филиал с адресом и телефоном.", en: "Each branch has its own page in the catalog. Review needs at least one branch with an address and a phone." })}</p>
+          <p className="lx-sub">{t({ uz: "Har bir filialning katalogda oʻz sahifasi bor. Tekshiruvga kamida bitta manzil va telefonli filial kerak.", ru: "У каждого филиала своя страница в каталоге. Для проверки нужен хотя бы один филиал с адресом и телефоном.", en: "Each branch has its own page in the catalog. Review needs at least one branch with an address and a phone." })}</p>
         </div>
         {addButton}
-      </div>
+      </header>
       {gate.notice}
 
       {branches.isLoading ? <WsLoading label={t({ uz: "Yuklanmoqda…", ru: "Загружаем…", en: "Loading…" })} inline /> : null}
 
       {list.length ? (
-        <div className="cb-list">
-          {list.map((branch) => (
-            <article key={branch!.id} className="cb-card">
-              <Link to="/cabinet/clinics/$id/branches/$branchId" params={{ id, branchId: branch!.id }} search={{ section: undefined }} className="cb-card-link">
-                <span className="cb-card-icon">
-                  <MapPin size={22} weight="fill" />
-                </span>
-                <span className="cb-card-body">
-                  <strong>{branch!.nameRu || branch!.nameEn}</strong>
-                  <span className="cb-card-meta">
-                    <span>{CITY_LABELS[branch!.city] || branch!.city}</span>
-                    {branch!.phone ? (
-                      <span>
-                        <Phone size={14} />
-                        {branch!.phone}
+        <section className="lx-card lx-board">
+          <div className="lx-board-head">
+            <h2>
+              {t({ uz: "Barcha filiallar", ru: "Все филиалы", en: "All branches" })}
+              <span>{list.length}</span>
+            </h2>
+          </div>
+          <table className="lx-table is-branches">
+            <thead>
+              <tr>
+                <th className="is-who">{t({ uz: "Filial", ru: "Филиал", en: "Branch" })}</th>
+                <th className="is-phone">{t({ uz: "Telefon", ru: "Телефон", en: "Phone" })}</th>
+                <th className="is-num">{doctorsLabel}</th>
+                <th className="is-num">{servicesLabel}</th>
+                <th className="is-act">
+                  <span className="sr-only">{t({ uz: "Amallar", ru: "Действия", en: "Actions" })}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((branch) => {
+                const name = branch.nameRu || branch.nameEn;
+                return (
+                  <tr key={branch.id} className="lx-row" onClick={() => void navigate({ to: "/cabinet/clinics/$id/branches/$branchId", params: { id, branchId: branch.id }, search: { section: undefined } })}>
+                    <td className="is-who">
+                      <Link to="/cabinet/clinics/$id/branches/$branchId" params={{ id, branchId: branch.id }} search={{ section: undefined }} className="lx-who" onClick={(e) => e.stopPropagation()}>
+                        <span className="lx-avatar is-pin">
+                          <MapPin size={19} />
+                        </span>
+                        <span className="lx-who-text">
+                          <strong>{name}</strong>
+                          <small>{CITY_LABELS[branch.city] || branch.city}</small>
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="is-phone">{branch.phone || "—"}</td>
+                    <td className="is-num" data-label={doctorsLabel}>
+                      {branch.doctorCount ?? 0}
+                    </td>
+                    <td className="is-num" data-label={servicesLabel}>
+                      {branch.serviceCount ?? 0}
+                    </td>
+                    <td className="is-act">
+                      <span className="lx-round-row">
+                        {!locked ? (
+                          <button
+                            type="button"
+                            className="lx-round is-danger"
+                            aria-label={t({ uz: "Filialni oʻchirish", ru: "Удалить филиал", en: "Delete branch" })}
+                            title={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })}
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              if (!window.confirm(t({ uz: `«${name}» filialini oʻchirasizmi?`, ru: `Удалить филиал «${name}»?`, en: `Delete the branch “${name}”?` }))) return;
+                              await deleteCabinetBranch(id, branch.id);
+                              await branches.refetch();
+                            }}
+                          >
+                            <Trash size={17} />
+                          </button>
+                        ) : null}
+                        <span className="lx-round is-go" aria-hidden="true">
+                          <CaretRight size={17} weight="bold" />
+                        </span>
                       </span>
-                    ) : null}
-                    <span>
-                      <UsersThree size={14} />
-                      {t({ uz: "Shifokorlar", ru: "Врачи", en: "Doctors" })}: {branch!.doctorCount ?? 0}
-                    </span>
-                    <span>
-                      <Stethoscope size={14} />
-                      {t({ uz: "Xizmatlar", ru: "Услуги", en: "Services" })}: {branch!.serviceCount ?? 0}
-                    </span>
-                  </span>
-                </span>
-                <CaretRight size={18} weight="bold" className="cb-card-go" />
-              </Link>
-              {!locked ? (
-                <button
-                  type="button"
-                  className="ce-icon-btn is-danger"
-                  aria-label={t({ uz: "Filialni oʻchirish", ru: "Удалить филиал", en: "Delete branch" })}
-                  onClick={async () => {
-                    if (!window.confirm(t({ uz: `«${branch!.nameRu || branch!.nameEn}» filialini oʻchirasizmi?`, ru: `Удалить филиал «${branch!.nameRu || branch!.nameEn}»?`, en: `Delete the branch “${branch!.nameRu || branch!.nameEn}”?` }))) return;
-                    await deleteCabinetBranch(id, branch!.id);
-                    await branches.refetch();
-                  }}
-                >
-                  <Trash size={18} />
-                </button>
-              ) : null}
-            </article>
-          ))}
-        </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
       ) : null}
 
       {!branches.isLoading && list.length === 0 ? (

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { ArrowSquareOut, CheckCircle, Info, PaperPlaneTilt, WarningCircle } from "@phosphor-icons/react";
+import { ArrowSquareOut, CheckCircle, Info, MapPin, PaperPlaneTilt, Pulse, Stethoscope, UsersThree, WarningCircle } from "@phosphor-icons/react";
 import { cabinetMe, fetchCabinetClinic, submitCabinetClinic, type WizardSectionId } from "@/shared/api/cabinet";
 import { fetchSpecialties } from "@/shared/api/client";
 import { clinicName, useLang, type Text } from "@/shared/i18n/lang";
@@ -23,8 +23,17 @@ const STATUS_TEXT: Record<string, Text> = {
   needs_changes: { uz: "Tuzatish kerak", ru: "Нужны правки", en: "Needs changes" },
 };
 
-/** The clinic's profile: its card on top (status and the one next step), a plain note on what that status means,
- *  and the editor below. A clinic on the site is shown read-only until the clinic chooses to change it, because a
+/** What each status means for the clinic, in a few words. */
+const STATUS_NOTE: Record<string, Text> = {
+  published: { uz: "bemorlar koʻrmoqda", ru: "пациенты видят", en: "patients can see it" },
+  moderation: { uz: "moderator tekshirmoqda", ru: "проверяет модератор", en: "a moderator is checking" },
+  approved: { uz: "tez orada saytda", ru: "скоро на сайте", en: "on the site soon" },
+  draft: { uz: "hali saytda emas", ru: "ещё не на сайте", en: "not on the site yet" },
+  needs_changes: { uz: "izohni oʻqing", ru: "прочтите комментарий", en: "read the comment" },
+};
+
+/** The clinic's profile: its name and the next step on top, four cards (status, branches, doctors, specialties), a
+ *  plain note on what the status means, and the editor below. A clinic on the site is shown read-only until the clinic chooses to change it, because a
  *  saved change takes the page off the site until a moderator approves it again. */
 function EditClinicPage() {
   const { t, lang } = useLang();
@@ -84,24 +93,17 @@ function EditClinicPage() {
 
   return (
     <div className="ce-page">
-      <section className="ce-hero">
-        <ClinicLogo src={c.logoUrl} name={name} className="ce-hero-logo" />
-        <div className="min-w-0">
-          <p className="ce-hero-kicker">{t({ uz: "Klinika profili", ru: "Профиль клиники", en: "Clinic profile" })}</p>
-          <h1>{name}</h1>
-          <p className="ce-hero-meta">
-            <span className={`cab-state is-${status === "published" ? "contacted" : status === "needs_changes" ? "closed" : "new"}`}>{STATUS_TEXT[status] ? t(STATUS_TEXT[status]) : status}</span>
-            <span>
-              {t({ uz: "Filiallar", ru: "Филиалы", en: "Branches" })}: {c.branchCount ?? 0}
-            </span>
-            <span>
-              {t({ uz: "Shifokorlar", ru: "Врачи", en: "Doctors" })}: {c.doctorCount ?? 0}
-            </span>
-          </p>
+      <header className="lx-head">
+        <div className="lx-head-who">
+          <ClinicLogo src={c.logoUrl} name={name} className="lx-head-logo" />
+          <div className="min-w-0">
+            <p className="lx-eyebrow">{t({ uz: "Klinika profili", ru: "Профиль клиники", en: "Clinic profile" })}</p>
+            <h1>{name}</h1>
+          </div>
         </div>
-        <div className="ce-hero-actions">
+        <div className="lx-head-actions">
           {published ? (
-            <Link to="/clinics/$slug" params={{ slug: c.slug }} target="_blank" className="cab-btn">
+            <Link to="/clinics/$slug" params={{ slug: c.slug }} target="_blank" className="cab-btn is-big">
               <ArrowSquareOut size={18} />
               {t({ uz: "Saytda koʻrish", ru: "Открыть на сайте", en: "View on the site" })}
             </Link>
@@ -113,7 +115,50 @@ function EditClinicPage() {
             </button>
           ) : null}
         </div>
-      </section>
+      </header>
+
+      <div className="lx-stats is-static">
+        <div className="lx-stat is-new is-word">
+          <span className="lx-stat-top">
+            <i>
+              <Pulse size={18} />
+            </i>
+            {t({ uz: "Holati", ru: "Статус", en: "Status" })}
+          </span>
+          <strong>{STATUS_TEXT[status] ? t(STATUS_TEXT[status]) : status}</strong>
+          <small>{STATUS_NOTE[status] ? t(STATUS_NOTE[status]) : "—"}</small>
+        </div>
+        <Link to="/cabinet/clinics/$id/branches" params={{ id }} className="lx-stat">
+          <span className="lx-stat-top">
+            <i>
+              <MapPin size={18} />
+            </i>
+            {t({ uz: "Filiallar", ru: "Филиалы", en: "Branches" })}
+          </span>
+          <strong>{c.branchCount ?? 0}</strong>
+          <small>{t({ uz: "boshqarish →", ru: "управлять →", en: "manage →" })}</small>
+        </Link>
+        <div className="lx-stat">
+          <span className="lx-stat-top">
+            <i>
+              <UsersThree size={18} />
+            </i>
+            {t({ uz: "Shifokorlar", ru: "Врачи", en: "Doctors" })}
+          </span>
+          <strong>{c.doctorCount ?? 0}</strong>
+          <small>{t({ uz: "profilda", ru: "в профиле", en: "on the profile" })}</small>
+        </div>
+        <div className="lx-stat">
+          <span className="lx-stat-top">
+            <i>
+              <Stethoscope size={18} />
+            </i>
+            {t({ uz: "Yoʻnalishlar", ru: "Направления", en: "Specialties" })}
+          </span>
+          <strong>{c.specialtyIds.length}</strong>
+          <small>{t({ uz: "tanlangan", ru: "выбрано", en: "chosen" })}</small>
+        </div>
+      </div>
 
       {gate.notice}
       {status === "draft" && !c.moderatorNote ? (

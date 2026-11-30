@@ -1,27 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import {
-  ArrowLeft,
-  Baby,
-  CalendarBlank,
-  ChatCircleText,
-  Check,
-  Clock,
-  Copy,
-  EnvelopeSimple,
-  Globe,
-  MagnifyingGlass,
-  PaperPlaneTilt,
-  Phone,
-  Quotes,
-  Stethoscope,
-  Sun,
-  TelegramLogo,
-  Tray,
-  User,
-  WhatsappLogo,
-} from "@phosphor-icons/react";
+import { ArrowLeft, ChatsCircle, Check, CheckCircle, Copy, MagnifyingGlass, PaperPlaneRight, Phone, Sparkle, Tray } from "@phosphor-icons/react";
+import { FaTelegramPlane } from "react-icons/fa";
+import { IoLogoWhatsapp, IoMail } from "react-icons/io5";
 import { cabinetMe, fetchCabinetClinic, fetchCabinetLeads, updateCabinetLead, type CabinetLead } from "@/shared/api/cabinet";
 import { fetchSpecialties, type Specialty } from "@/shared/api/client";
 import { clinicName, countWord, localText, useLang, type Lang, type Text } from "@/shared/i18n/lang";
@@ -65,27 +47,15 @@ function useWide() {
   );
 }
 
-type Day = "today" | "yesterday" | "week" | "older";
-const DAY_TEXT: Record<Day, Text> = {
-  today: { uz: "Bugun", ru: "Сегодня", en: "Today" },
-  yesterday: { uz: "Kecha", ru: "Вчера", en: "Yesterday" },
-  week: { uz: "Shu hafta", ru: "На этой неделе", en: "This week" },
-  older: { uz: "Oldinroq", ru: "Раньше", en: "Earlier" },
-};
-
-function dayOf(iso: string): Day {
+function isToday(iso: string) {
   const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const time = new Date(iso).getTime();
-  if (time >= today) return "today";
-  if (time >= today - 86_400_000) return "yesterday";
-  if (time >= today - 6 * 86_400_000) return "week";
-  return "older";
+  return new Date(iso).getTime() >= new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 }
 
-/** The clinic's requests as an inbox: an ink head with the counts by status (they filter the list), the list grouped
- *  by day, and the open request: its status as steps, the patient's words and details, how to reach them, and a ready
- *  reply for WhatsApp, Telegram or email. On phones the list, and a request opens over it. In the cabinet's language. */
+/** The clinic's requests as a light dashboard: a large title, four count cards that filter (the new ones on the blue
+ *  card), the requests as a table (patient, request, way, when, status) and, beside it, the open request in cards:
+ *  the patient and the status, what they wrote, how to reach them, and a ready reply. On phones the table becomes a
+ *  list and a request opens on its own. In the cabinet's own language. */
 function CabinetLeadsPage() {
   const { t, lang } = useLang();
   const { id } = Route.useParams();
@@ -125,7 +95,7 @@ function CabinetLeadsPage() {
     for (const lead of list) if (lead.status in c) c[lead.status as Status] += 1;
     return c;
   }, [list]);
-  const todayCount = useMemo(() => list.filter((lead) => dayOf(lead.createdAt) === "today").length, [list]);
+  const todayCount = useMemo(() => list.filter((lead) => isToday(lead.createdAt)).length, [list]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const digits = q.replace(/\D/g, "");
@@ -139,20 +109,11 @@ function CabinetLeadsPage() {
       );
     });
   }, [list, filter, query]);
-  // The list comes newest first, so each day's group keeps that order.
-  const groups = useMemo(() => {
-    const byDay = new Map<Day, CabinetLead[]>();
-    for (const lead of shown) {
-      const day = dayOf(lead.createdAt);
-      byDay.set(day, [...(byDay.get(day) ?? []), lead]);
-    }
-    return [...byDay.entries()];
-  }, [shown]);
 
   // The open request: the one in the address, else (on wide screens) the first in the list.
   const selected = (selectedId ? list.find((lead) => lead.id === selectedId) : undefined) ?? (wide ? shown[0] : undefined);
 
-  // A request opened from Telegram: bring its row into view in the list.
+  // A request opened from Telegram: bring its row into view.
   useEffect(() => {
     if (wide && selectedId && leads.data) document.getElementById(`row-${selectedId}`)?.scrollIntoView({ block: "nearest" });
   }, [wide, selectedId, leads.data]);
@@ -188,39 +149,54 @@ function CabinetLeadsPage() {
   const specialtyOf = (lead: CabinetLead) => (lead.recommendedSpecialty ? specialtyBySlug.get(lead.recommendedSpecialty.slug) ?? lead.recommendedSpecialty : null);
   const phoneDetail = !wide && selected;
 
-  const stats: { value: Filter; label: Text; note: Text }[] = [
+  const stats: { value: Filter; icon: React.ReactNode; label: Text; note: Text }[] = [
+    { value: "new", icon: <Sparkle size={18} />, label: { uz: "Yangi", ru: "Новые", en: "New" }, note: { uz: "javob kutmoqda", ru: "ждут ответа", en: "waiting for a reply" } },
+    { value: "contacted", icon: <ChatsCircle size={18} />, label: { uz: "Bogʻlanildi", ru: "На связи", en: "In contact" }, note: { uz: "ish jarayonida", ru: "в работе", en: "in progress" } },
+    { value: "closed", icon: <CheckCircle size={18} />, label: { uz: "Yopilgan", ru: "Закрыты", en: "Closed" }, note: { uz: "yakunlangan", ru: "завершены", en: "done" } },
     {
       value: "all",
-      label: { uz: "Hammasi", ru: "Все", en: "All" },
-      note: todayCount ? { uz: `bugun +${todayCount}`, ru: `сегодня +${todayCount}`, en: `today +${todayCount}` } : { uz: "jami soʻrov", ru: "всего заявок", en: "requests in total" },
+      icon: <Tray size={18} />,
+      label: { uz: "Hammasi", ru: "Все заявки", en: "All requests" },
+      note: todayCount ? { uz: `bugun +${todayCount}`, ru: `сегодня +${todayCount}`, en: `today +${todayCount}` } : { uz: "jami", ru: "всего", en: "in total" },
     },
-    { value: "new", label: LEAD_STATUS_TEXT.new, note: { uz: "javob kutmoqda", ru: "ждут ответа", en: "waiting for a reply" } },
-    { value: "contacted", label: LEAD_STATUS_TEXT.contacted, note: { uz: "ish jarayonida", ru: "в работе", en: "in progress" } },
-    { value: "closed", label: LEAD_STATUS_TEXT.closed, note: { uz: "yakunlangan", ru: "завершены", en: "done" } },
   ];
+  const tableTitle: Record<Filter, Text> = {
+    all: { uz: "Barcha soʻrovlar", ru: "Все заявки", en: "All requests" },
+    new: { uz: "Yangi soʻrovlar", ru: "Новые заявки", en: "New requests" },
+    contacted: { uz: "Bogʻlanilganlar", ru: "На связи", en: "In contact" },
+    closed: { uz: "Yopilganlar", ru: "Закрытые", en: "Closed" },
+  };
 
   return (
-    <div className="ld">
+    <div className="lx">
       {phoneDetail ? null : (
-        <section className="ld-hero">
-          <div className="ld-hero-top">
+        <>
+          <header className="lx-head">
             <div className="min-w-0">
-              {label ? <p className="ld-eyebrow">{label}</p> : null}
+              {label ? <p className="lx-eyebrow">{label}</p> : null}
               <h1>{t({ uz: "Soʻrovlar", ru: "Заявки", en: "Requests" })}</h1>
-              <p className="ld-hero-sub">
+              <p className="lx-sub">
                 {counts.new
                   ? t({ uz: `${counts.new} ta yangi soʻrov javob kutmoqda`, ru: `Новых заявок: ${counts.new} — ждут ответа`, en: `${counts.new} new ${counts.new === 1 ? "request is" : "requests are"} waiting for a reply` })
                   : t({ uz: "Bemorlar klinika sahifasidan yuborgan soʻrovlar", ru: "Заявки, которые пациенты отправили со страницы клиники", en: "Requests patients sent from your clinic page" })}
               </p>
             </div>
             <TelegramConnect clinicId={id} />
-          </div>
+          </header>
+
           {list.length ? (
-            <div className="ld-stats" role="tablist" aria-label={t({ uz: "Holat boʻyicha", ru: "По статусу", en: "By status" })}>
+            <div className="lx-stats" role="tablist" aria-label={t({ uz: "Holat boʻyicha", ru: "По статусу", en: "By status" })}>
               {stats.map((s) => (
-                <button key={s.value} type="button" role="tab" aria-selected={filter === s.value} className={`ld-stat is-${s.value}${filter === s.value ? " is-active" : ""}`} onClick={() => setFilter(s.value)}>
-                  <span className="ld-stat-label">
-                    <i aria-hidden="true" />
+                <button
+                  key={s.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === s.value}
+                  className={`lx-stat is-${s.value}${filter === s.value ? " is-active" : ""}`}
+                  onClick={() => setFilter(s.value)}
+                >
+                  <span className="lx-stat-top">
+                    <i>{s.icon}</i>
                     {t(s.label)}
                   </span>
                   <strong>{counts[s.value]}</strong>
@@ -229,7 +205,7 @@ function CabinetLeadsPage() {
               ))}
             </div>
           ) : null}
-        </section>
+        </>
       )}
 
       {leads.isLoading ? <WsLoading label={t({ uz: "Soʻrovlar yuklanmoqda…", ru: "Загружаем заявки…", en: "Loading requests…" })} inline /> : null}
@@ -255,35 +231,46 @@ function CabinetLeadsPage() {
       ) : null}
 
       {list.length ? (
-        <div className={`ld-inbox${phoneDetail ? " is-detail" : ""}`}>
+        <div className={`lx-main${phoneDetail ? " is-detail" : ""}`}>
           {phoneDetail ? null : (
-            <div className="ld-list">
-              <label className="ld-search">
-                <MagnifyingGlass size={18} aria-hidden="true" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t({ uz: "Ism, telefon yoki shikoyat", ru: "Имя, телефон или жалоба", en: "Name, phone or complaint" })}
-                  aria-label={t({ uz: "Soʻrovlardan qidirish", ru: "Поиск по заявкам", en: "Search the requests" })}
-                />
-              </label>
-              {groups.length === 0 ? (
-                <p className="ld-list-empty">{t({ uz: "Bu yerda hech narsa yoʻq", ru: "Здесь ничего нет", en: "Nothing here" })}</p>
+            <section className="lx-card lx-board" aria-label={t(tableTitle[filter])}>
+              <div className="lx-board-head">
+                <h2>
+                  {t(tableTitle[filter])}
+                  <span>{shown.length}</span>
+                </h2>
+                <label className="lx-search">
+                  <MagnifyingGlass size={17} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t({ uz: "Ism, telefon yoki shikoyat", ru: "Имя, телефон или жалоба", en: "Name, phone or complaint" })}
+                    aria-label={t({ uz: "Soʻrovlardan qidirish", ru: "Поиск по заявкам", en: "Search the requests" })}
+                  />
+                </label>
+              </div>
+              {shown.length === 0 ? (
+                <p className="lx-none">{t({ uz: "Hech narsa topilmadi", ru: "Ничего не найдено", en: "Nothing found" })}</p>
               ) : (
-                groups.map(([day, items]) => (
-                  <div key={day} className="ld-group" role="list" aria-label={t(DAY_TEXT[day])}>
-                    <p className="ld-group-label">
-                      {t(DAY_TEXT[day])}
-                      <span>{items.length}</span>
-                    </p>
-                    {items.map((lead) => (
+                <table className="lx-table">
+                  <thead>
+                    <tr>
+                      <th className="is-who">{t({ uz: "Bemor", ru: "Пациент", en: "Patient" })}</th>
+                      <th className="is-need">{t({ uz: "Soʻrov", ru: "Запрос", en: "Request" })}</th>
+                      <th className="is-way">{t({ uz: "Aloqa", ru: "Связь", en: "Contact" })}</th>
+                      <th className="is-when">{t({ uz: "Qachon", ru: "Когда", en: "When" })}</th>
+                      <th className="is-state">{t({ uz: "Holat", ru: "Статус", en: "Status" })}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map((lead) => (
                       <LeadRow key={lead.id} lead={lead} active={lead.id === selected?.id} onOpen={() => open(lead.id)} />
                     ))}
-                  </div>
-                ))
+                  </tbody>
+                </table>
               )}
-            </div>
+            </section>
           )}
           {selected ? (
             <LeadDetail
@@ -296,8 +283,8 @@ function CabinetLeadsPage() {
               onStatus={(status) => patch.mutate({ leadId: selected.id, status })}
             />
           ) : wide ? (
-            <div className="ld-detail is-blank">
-              <Tray size={44} weight="duotone" />
+            <div className="lx-card lx-blank">
+              <Tray size={40} weight="duotone" />
               <p>{t({ uz: "Soʻrovni tanlang", ru: "Выберите заявку", en: "Pick a request" })}</p>
             </div>
           ) : null}
@@ -353,13 +340,6 @@ function initials(name: string) {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-function ChannelIcon({ method, size = 18 }: { method: string; size?: number }) {
-  if (method === "whatsapp") return <WhatsappLogo size={size} weight="fill" className="is-wa" />;
-  if (method === "telegram") return <TelegramLogo size={size} weight="fill" className="is-tg" />;
-  if (method === "email") return <EnvelopeSimple size={size} weight="bold" />;
-  return <Phone size={size} weight="bold" />;
-}
-
 function statusOf(lead: CabinetLead): Status {
   return STATUSES.includes(lead.status as Status) ? (lead.status as Status) : "new";
 }
@@ -368,28 +348,83 @@ function countryOf(t: (text: Text) => string, country: string) {
   return COUNTRY_TEXT[country] ? t(COUNTRY_TEXT[country]) : country;
 }
 
+type Brand = "whatsapp" | "telegram" | "email";
+const BRAND_MARK = { whatsapp: IoLogoWhatsapp, telegram: FaTelegramPlane, email: IoMail } as const;
+const isBrand = (method: string): method is Brand => method === "whatsapp" || method === "telegram" || method === "email";
+
+/** How to reach the patient. WhatsApp, Telegram and email are their own marks (react-icons): in "dot" a white mark on a
+ *  circle of the app's colour, in "mark" the mark alone in that colour. The phone is a plain line glyph. */
+function WayIcon({ method, look }: { method: string; look: "mark" | "dot" }) {
+  if (!isBrand(method)) return <Phone className="lx-way-phone" size={look === "dot" ? 18 : 16} weight={look === "dot" ? "fill" : "bold"} aria-hidden="true" />;
+  const Mark = BRAND_MARK[method];
+  return (
+    <span className={`lx-brand is-${look} is-${method}`} aria-hidden="true">
+      <Mark size={look === "dot" ? 17 : 16} />
+    </span>
+  );
+}
+
+/** A round button that copies a value and shows a tick for a moment. */
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`lx-round${done ? " is-done" : ""}`}
+      aria-label={label}
+      title={label}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setDone(true);
+          window.setTimeout(() => setDone(false), 1500);
+        } catch {
+          setDone(false);
+        }
+      }}
+    >
+      {done ? <Check size={18} weight="bold" /> : <Copy size={18} />}
+    </button>
+  );
+}
+
 function LeadRow({ lead, active, onOpen }: { lead: CabinetLead; active: boolean; onOpen: () => void }) {
   const { t, lang } = useLang();
   const status = statusOf(lead);
   const need = (lead.symptoms || lead.medicalNeed || "").trim();
   return (
-    <button type="button" role="listitem" id={`row-${lead.id}`} className={`ld-row is-${status}${active ? " is-active" : ""}`} aria-current={active ? "true" : undefined} onClick={onOpen}>
-      <span className={`ld-avatar is-${status}`}>{initials(lead.fullName)}</span>
-      <span className="ld-row-body">
-        <span className="ld-row-top">
-          <strong>{lead.fullName}</strong>
-          <time dateTime={lead.createdAt}>{when(lang, lead.createdAt).short}</time>
-        </span>
-        <span className="ld-row-text">{need || "—"}</span>
-        <span className="ld-row-meta">
-          <span className={`ld-pill is-${status}`}>{t(LEAD_STATUS_TEXT[status])}</span>
-          <span className="ld-row-way">
-            <ChannelIcon method={lead.contactMethod} size={14} />
-            {countryOf(t, lead.country)}
+    <tr id={`row-${lead.id}`} className={`lx-row is-${status}${active ? " is-active" : ""}`} onClick={onOpen}>
+      <td className="is-who">
+        <button
+          type="button"
+          className="lx-who"
+          aria-current={active ? "true" : undefined}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen();
+          }}
+        >
+          <span className="lx-avatar">{initials(lead.fullName)}</span>
+          <span className="lx-who-text">
+            <strong>{lead.fullName}</strong>
+            <small>{countryOf(t, lead.country)}</small>
           </span>
+        </button>
+      </td>
+      <td className="is-need">{need || "—"}</td>
+      <td className="is-way">
+        <span className="lx-way">
+          <WayIcon method={lead.contactMethod} look="mark" />
+          <span>{CONTACT_TEXT[lead.contactMethod] ? t(CONTACT_TEXT[lead.contactMethod]) : lead.contactMethod}</span>
         </span>
-      </span>
-    </button>
+      </td>
+      <td className="is-when">
+        <time dateTime={lead.createdAt}>{when(lang, lead.createdAt).short}</time>
+      </td>
+      <td className="is-state">
+        <span className={`lx-state is-${status}`}>{t(LEAD_STATUS_TEXT[status])}</span>
+      </td>
+    </tr>
   );
 }
 
@@ -409,177 +444,148 @@ function LeadDetail({
   onStatus: (status: Status) => void;
 }) {
   const { t, lang } = useLang();
-  const [copied, setCopied] = useState(false);
   const status = statusOf(lead);
-  const step = STATUSES.indexOf(status);
   const time = when(lang, lead.createdAt);
   const tel = `tel:${lead.phone.replace(/[^\d+]/g, "")}`;
   const need = (lead.symptoms || lead.medicalNeed || "").trim();
   const extra = lead.symptoms && lead.medicalNeed && lead.medicalNeed.trim() !== lead.symptoms.trim() ? lead.medicalNeed.trim() : "";
   const specialtyName = specialty ? localText(lang, specialty, "name") : "";
+  const copy = t({ uz: "Nusxalash", ru: "Скопировать", en: "Copy" });
 
-  const facts: { key: string; icon: React.ReactNode; label: Text; value: string }[] = [];
-  if (specialtyName) facts.push({ key: "spec", icon: <Stethoscope size={16} />, label: { uz: "Yoʻnalish", ru: "Направление", en: "Specialty" }, value: specialtyName });
-  if (lead.age != null) facts.push({ key: "age", icon: <User size={16} />, label: { uz: "Yoshi", ru: "Возраст", en: "Age" }, value: `${lead.age} ${countWord(lang, lead.age, { ru: ["год", "года", "лет"], uz: "yosh", en: ["year old", "years old"] })}` });
-  if (lead.gender && GENDER_TEXT[lead.gender]) facts.push({ key: "gender", icon: <User size={16} />, label: { uz: "Jinsi", ru: "Пол", en: "Gender" }, value: t(GENDER_TEXT[lead.gender]) });
-  if (lead.duration && DURATION_TEXT[lead.duration]) facts.push({ key: "dur", icon: <Clock size={16} />, label: { uz: "Qachondan beri", ru: "Как давно", en: "How long" }, value: t(DURATION_TEXT[lead.duration]) });
-  if (lead.forChild) facts.push({ key: "child", icon: <Baby size={16} />, label: { uz: "Kim uchun", ru: "Для кого", en: "For whom" }, value: t({ uz: "Bola uchun", ru: "Для ребёнка", en: "For a child" }) });
-  if (lead.arrivalDate) facts.push({ key: "arrival", icon: <CalendarBlank size={16} />, label: { uz: "Kelish", ru: "Приезд", en: "Arrival" }, value: `${lead.arrivalType === "approximate" ? "~ " : ""}${lead.arrivalDate}` });
-  if (lead.preferredHours && HOURS_TEXT[lead.preferredHours]) facts.push({ key: "hours", icon: <Sun size={16} />, label: { uz: "Qulay vaqt", ru: "Удобное время", en: "Best time" }, value: t(HOURS_TEXT[lead.preferredHours]) });
+  const facts: { key: string; label: Text; value: string }[] = [];
+  if (specialtyName) facts.push({ key: "spec", label: { uz: "Yoʻnalish", ru: "Направление", en: "Specialty" }, value: specialtyName });
+  if (lead.age != null) facts.push({ key: "age", label: { uz: "Yoshi", ru: "Возраст", en: "Age" }, value: `${lead.age} ${countWord(lang, lead.age, { ru: ["год", "года", "лет"], uz: "yosh", en: ["year old", "years old"] })}` });
+  if (lead.gender && GENDER_TEXT[lead.gender]) facts.push({ key: "gender", label: { uz: "Jinsi", ru: "Пол", en: "Gender" }, value: t(GENDER_TEXT[lead.gender]) });
+  if (lead.duration && DURATION_TEXT[lead.duration]) facts.push({ key: "dur", label: { uz: "Qachondan beri", ru: "Как давно", en: "How long" }, value: t(DURATION_TEXT[lead.duration]) });
+  if (lead.forChild) facts.push({ key: "child", label: { uz: "Kim uchun", ru: "Для кого", en: "For whom" }, value: t({ uz: "Bola uchun", ru: "Для ребёнка", en: "For a child" }) });
+  if (lead.arrivalDate) facts.push({ key: "arrival", label: { uz: "Kelish", ru: "Приезд", en: "Arrival" }, value: `${lead.arrivalType === "approximate" ? "~ " : ""}${lead.arrivalDate}` });
+  if (lead.preferredHours && HOURS_TEXT[lead.preferredHours]) facts.push({ key: "hours", label: { uz: "Qulay vaqt", ru: "Удобное время", en: "Best time" }, value: t(HOURS_TEXT[lead.preferredHours]) });
+  const source = lead.source === "checker" ? "Health Checker" : t({ uz: "klinika sahifasidan", ru: "со страницы клиники", en: "from the clinic page" });
 
   return (
-    <section className="ld-detail" aria-label={lead.fullName}>
+    <aside className="lx-side" aria-label={lead.fullName}>
       {onBack ? (
-        <button type="button" className="ld-back" onClick={onBack}>
+        <button type="button" className="lx-back" onClick={onBack}>
           <ArrowLeft size={18} weight="bold" />
           {t({ uz: "Barcha soʻrovlar", ru: "Все заявки", en: "All requests" })}
         </button>
       ) : null}
 
-      <header className="ld-head">
-        <span className={`ld-avatar is-lg is-${status}`}>{initials(lead.fullName)}</span>
-        <div className="min-w-0">
-          <h2>{lead.fullName}</h2>
-          <p className="ld-head-meta">
-            <span>
-              <Globe size={15} />
-              {countryOf(t, lead.country)}
-            </span>
-            <span>
-              <Clock size={15} />
-              {time.full}
-            </span>
-            <span>{lead.source === "checker" ? "Health Checker" : t({ uz: "Klinika sahifasidan", ru: "Со страницы клиники", en: "From the clinic page" })}</span>
-          </p>
-        </div>
-      </header>
-
-      <ol className="ld-steps" aria-label={t({ uz: "Holat", ru: "Статус", en: "Status" })}>
-        {STATUSES.map((s, i) => (
-          <li key={s} className={i < step ? "is-done" : i === step ? "is-current" : undefined}>
-            <button type="button" aria-pressed={status === s} disabled={busy || status === s} onClick={() => onStatus(s)}>
-              <i>{i < step ? <Check size={14} weight="bold" /> : i + 1}</i>
-              <span>{t(LEAD_STATUS_TEXT[s])}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
-
-      <div className="ld-body">
-        <div className="ld-main">
-          {need ? (
-            <div className="ld-quote">
-              <p className="ld-label">
-                <Quotes size={16} weight="fill" />
-                {lead.source === "checker" ? t({ uz: "Bemorning shikoyati", ru: "Жалобы пациента", en: "What the patient feels" }) : t({ uz: "Bemor yozgani", ru: "Что написал пациент", en: "What the patient wrote" })}
-              </p>
-              <p className="ld-quote-text">{need}</p>
-              {extra ? <p className="ld-quote-extra">{extra}</p> : null}
-            </div>
-          ) : null}
-
-          {facts.length ? (
-            <dl className="ld-facts">
-              {facts.map((f) => (
-                <div key={f.key}>
-                  <dt>
-                    {f.icon}
-                    {t(f.label)}
-                  </dt>
-                  <dd>{f.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-
-          <div className="ld-card">
-            <p className="ld-label">
-              <Phone size={16} weight="fill" />
-              {t({ uz: "Aloqa", ru: "Контакты", en: "Contact" })}
+      <section className="lx-card lx-person">
+        <div className="lx-person-top">
+          <span className="lx-avatar is-lg">{initials(lead.fullName)}</span>
+          <div className="min-w-0">
+            <h2>{lead.fullName}</h2>
+            <p>
+              {countryOf(t, lead.country)} · {time.full}
             </p>
-            <div className="ld-phone-row">
-              <a className="ld-phone" href={tel}>
-                {prettyPhone(lead.phone)}
-              </a>
-              <div className="ld-phone-actions">
-                <a className="cab-btn is-ink" href={tel} onClick={() => status === "new" && onStatus("contacted")}>
-                  <Phone size={18} weight="fill" />
-                  {t({ uz: "Qoʻngʻiroq", ru: "Позвонить", en: "Call" })}
-                </a>
-                <button
-                  type="button"
-                  className="cab-btn"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(lead.phone);
-                      setCopied(true);
-                      window.setTimeout(() => setCopied(false), 1600);
-                    } catch {
-                      setCopied(false);
-                    }
-                  }}
-                >
-                  {copied ? <Check size={18} weight="bold" /> : <Copy size={18} />}
-                  {copied ? t({ uz: "Nusxalandi", ru: "Скопирован", en: "Copied" }) : t({ uz: "Nusxalash", ru: "Копировать", en: "Copy" })}
-                </button>
-              </div>
-            </div>
-            <ul className="ld-ways">
-              <li className="is-choice">
-                <ChannelIcon method={lead.contactMethod} size={20} />
-                <span>{t({ uz: "Bemor tanlagan aloqa", ru: "Пациент выбрал", en: "Patient's choice" })}</span>
-                <strong>{CONTACT_TEXT[lead.contactMethod] ? t(CONTACT_TEXT[lead.contactMethod]) : lead.contactMethod}</strong>
-              </li>
-              {lead.telegram ? (
-                <li>
-                  <TelegramLogo size={20} weight="fill" className="is-tg" />
-                  <span>Telegram username</span>
+            <p>{source}</p>
+          </div>
+        </div>
+        <div className="lx-pills" role="group" aria-label={t({ uz: "Holat", ru: "Статус", en: "Status" })}>
+          {STATUSES.map((s) => (
+            <button key={s} type="button" className={`is-${s}${status === s ? " is-active" : ""}`} aria-pressed={status === s} disabled={busy || status === s} onClick={() => onStatus(s)}>
+              <i aria-hidden="true" />
+              {t(LEAD_STATUS_TEXT[s])}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {need || facts.length ? (
+        <section className="lx-card">
+          <h3 className="lx-card-title">{lead.source === "checker" ? t({ uz: "Bemorning shikoyati", ru: "Жалобы пациента", en: "What the patient feels" }) : t({ uz: "Soʻrov", ru: "Запрос", en: "Request" })}</h3>
+          {need ? <p className="lx-need-text">{need}</p> : null}
+          {extra ? <p className="lx-need-extra">{extra}</p> : null}
+          {facts.length ? (
+            <ul className="lx-facts">
+              {facts.map((f) => (
+                <li key={f.key}>
+                  <small>{t(f.label)}</small>
+                  <b>{f.value}</b>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className="lx-card">
+        <h3 className="lx-card-title">{t({ uz: "Aloqa", ru: "Контакты", en: "Contact" })}</h3>
+        <div className="lx-phone">
+          <div className="min-w-0">
+            <small>{t({ uz: "Telefon", ru: "Телефон", en: "Phone" })}</small>
+            <a href={tel}>{prettyPhone(lead.phone)}</a>
+          </div>
+          <div className="lx-round-row">
+            <a className="lx-round is-ink" href={tel} aria-label={t({ uz: "Qoʻngʻiroq qilish", ru: "Позвонить", en: "Call" })} title={t({ uz: "Qoʻngʻiroq qilish", ru: "Позвонить", en: "Call" })} onClick={() => status === "new" && onStatus("contacted")}>
+              <Phone size={18} weight="fill" />
+            </a>
+            <CopyButton value={lead.phone} label={copy} />
+          </div>
+        </div>
+        {lead.telegram || lead.telegramPhone || lead.email ? (
+          <ul className="lx-lines">
+            {lead.telegram ? (
+              <li>
+                <WayIcon method="telegram" look="dot" />
+                <span>
+                  <small>Telegram</small>
                   <a href={`https://t.me/${lead.telegram}`} target="_blank" rel="noreferrer">
                     @{lead.telegram}
                   </a>
-                </li>
-              ) : null}
-              {lead.telegramPhone ? (
-                <li>
-                  <TelegramLogo size={20} weight="fill" className="is-tg" />
-                  <span>{t({ uz: "Telegram raqami", ru: "Номер в Telegram", en: "Telegram number" })}</span>
+                </span>
+                <CopyButton value={`@${lead.telegram}`} label={copy} />
+              </li>
+            ) : null}
+            {lead.telegramPhone ? (
+              <li>
+                <WayIcon method="telegram" look="dot" />
+                <span>
+                  <small>{t({ uz: "Telegram raqami", ru: "Номер в Telegram", en: "Telegram number" })}</small>
                   <a href={`https://t.me/+${lead.telegramPhone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">
                     {prettyPhone(lead.telegramPhone)}
                   </a>
-                </li>
-              ) : null}
-              {lead.email ? (
-                <li>
-                  <EnvelopeSimple size={20} weight="bold" />
-                  <span>Email</span>
+                </span>
+                <CopyButton value={lead.telegramPhone} label={copy} />
+              </li>
+            ) : null}
+            {lead.email ? (
+              <li>
+                <WayIcon method="email" look="dot" />
+                <span>
+                  <small>Email</small>
                   <a href={`mailto:${lead.email}`}>{lead.email}</a>
-                </li>
-              ) : null}
-            </ul>
-          </div>
-        </div>
+                </span>
+                <CopyButton value={lead.email} label={copy} />
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+        <p className="lx-pref">
+          {t({ uz: "Bemor tanlagan aloqa:", ru: "Пациент выбрал связь:", en: "The patient prefers:" })} <b>{CONTACT_TEXT[lead.contactMethod] ? t(CONTACT_TEXT[lead.contactMethod]) : lead.contactMethod}</b>
+        </p>
+      </section>
 
-        <ReplyBox lead={lead} clinicLabel={clinicLabel} need={need} onSent={() => status === "new" && onStatus("contacted")} />
-      </div>
-    </section>
+      <ReplyBox lead={lead} clinicLabel={clinicLabel} need={need} onSent={() => status === "new" && onStatus("contacted")} />
+    </aside>
   );
 }
 
-type Channel = "whatsapp" | "telegram" | "email";
 const MESSAGE_LANGS: { value: Lang; label: string }[] = [
   { value: "uz", label: "Oʻzbekcha" },
   { value: "ru", label: "Русский" },
   { value: "en", label: "English" },
 ];
 
-/** The reply, on an ink card: the way (the patient's choice comes first and is marked), the message's language (guessed
- *  from the country), the ready text to edit, and one button. WhatsApp and email open with the text filled in; Telegram
+/** The ready reply: its language (guessed from the country), the text to edit, the way to send it (round app buttons,
+ *  the patient's choice picked first) and the blue send pill. WhatsApp and email open with the text filled in; Telegram
  *  cannot take a text, so the text is copied and the chat opens: by the patient's username when they left one, else by
  *  their Telegram number (which only finds people whose number is not hidden). */
 function ReplyBox({ lead, clinicLabel, need, onSent }: { lead: CabinetLead; clinicLabel: string; need: string; onSent: () => void }) {
   const { t } = useLang();
-  const channels: Channel[] = lead.email ? ["whatsapp", "telegram", "email"] : ["whatsapp", "telegram"];
-  const [channel, setChannel] = useState<Channel>(channels.includes(lead.contactMethod as Channel) ? (lead.contactMethod as Channel) : "whatsapp");
+  const channels: Brand[] = lead.email ? ["whatsapp", "telegram", "email"] : ["whatsapp", "telegram"];
+  const [channel, setChannel] = useState<Brand>(channels.includes(lead.contactMethod as Brand) ? (lead.contactMethod as Brand) : "whatsapp");
   const [msgLang, setMsgLang] = useState<Lang>(patientLanguage(lead.country));
   const [text, setText] = useState(() => replyTemplate(msgLang, { fullName: lead.fullName, clinic: clinicLabel, need }));
   const [edited, setEdited] = useState(false);
@@ -600,36 +606,25 @@ function ReplyBox({ lead, clinicLabel, need, onSent }: { lead: CabinetLead; clin
           ? `https://t.me/${lead.telegram}`
           : `https://t.me/+${telegramNumber.replace(/\D/g, "")}`
         : `mailto:${lead.email}?subject=${encodeURIComponent(REPLY_SUBJECT[msgLang])}&body=${encodeURIComponent(text)}`;
+  const sendLabel =
+    channel === "whatsapp"
+      ? t({ uz: "WhatsApp'da yuborish", ru: "Отправить в WhatsApp", en: "Send on WhatsApp" })
+      : channel === "telegram"
+        ? t({ uz: "Telegram'da yozish", ru: "Написать в Telegram", en: "Write on Telegram" })
+        : t({ uz: "Email yuborish", ru: "Отправить email", en: "Send an email" });
 
   return (
-    <div className="ld-reply">
-      <p className="ld-reply-title">
-        <ChatCircleText size={20} weight="fill" />
-        {t({ uz: "Javob yozish", ru: "Ответить пациенту", en: "Reply to the patient" })}
-      </p>
-      <div className="ld-channels" role="group" aria-label={t({ uz: "Qayerga yozish", ru: "Куда написать", en: "Where to write" })}>
-        {channels.map((c) => (
-          <button key={c} type="button" className={channel === c ? "is-active" : undefined} aria-pressed={channel === c} onClick={() => setChannel(c)}>
-            <ChannelIcon method={c} size={20} />
-            <span>
-              {t(CONTACT_TEXT[c])}
-              {lead.contactMethod === c ? <small>{t({ uz: "bemor tanlagan", ru: "выбор пациента", en: "patient's choice" })}</small> : null}
-            </span>
+    <section className="lx-card lx-reply">
+      <h3 className="lx-card-title">{t({ uz: "Javob yozish", ru: "Ответ пациенту", en: "Reply" })}</h3>
+      <div className="lx-pills is-small" role="group" aria-label={t({ uz: "Xabar tili", ru: "Язык сообщения", en: "Message language" })}>
+        {MESSAGE_LANGS.map((l) => (
+          <button key={l.value} type="button" className={msgLang === l.value ? "is-active" : undefined} aria-pressed={msgLang === l.value} onClick={() => setMsgLang(l.value)}>
+            {l.label}
           </button>
         ))}
       </div>
-      <div className="ld-langs" role="group" aria-label={t({ uz: "Xabar tili", ru: "Язык сообщения", en: "Message language" })}>
-        <span>{t({ uz: "Xabar tili", ru: "Язык сообщения", en: "Message language" })}</span>
-        <div>
-          {MESSAGE_LANGS.map((l) => (
-            <button key={l.value} type="button" className={msgLang === l.value ? "is-active" : undefined} aria-pressed={msgLang === l.value} onClick={() => setMsgLang(l.value)}>
-              {l.label}
-            </button>
-          ))}
-        </div>
-      </div>
       <textarea
-        className="ld-textarea"
+        className="lx-text"
         aria-label={t({ uz: "Xabar matni", ru: "Текст сообщения", en: "Message text" })}
         value={text}
         rows={6}
@@ -638,36 +633,42 @@ function ReplyBox({ lead, clinicLabel, need, onSent }: { lead: CabinetLead; clin
           setEdited(true);
         }}
       />
-      <a
-        className={`ld-send is-${channel}`}
-        href={href}
-        target={channel === "email" ? undefined : "_blank"}
-        rel="noreferrer"
-        onClick={() => {
-          if (channel === "telegram") void navigator.clipboard?.writeText(text).then(() => setCopied(true), () => setCopied(false));
-          onSent();
-        }}
-      >
-        {channel === "telegram" ? <TelegramLogo size={21} weight="fill" /> : channel === "whatsapp" ? <WhatsappLogo size={21} weight="fill" /> : <PaperPlaneTilt size={21} weight="fill" />}
-        {channel === "whatsapp"
-          ? t({ uz: "WhatsApp'da yuborish", ru: "Отправить в WhatsApp", en: "Send on WhatsApp" })
-          : channel === "telegram"
-            ? t({ uz: "Telegram'da yozish", ru: "Написать в Telegram", en: "Write on Telegram" })
-            : t({ uz: "Email yuborish", ru: "Отправить email", en: "Send an email" })}
-      </a>
-      <p className="ld-reply-hint">
-        {channel === "telegram"
-          ? copied
-            ? t({ uz: "Matn nusxalandi — chatga joylashtiring.", ru: "Текст скопирован — вставьте его в чат.", en: "Text copied: paste it into the chat." })
-            : lead.telegram
-              ? t({ uz: `Matn nusxalanadi va @${lead.telegram} chati ochiladi.`, ru: `Текст скопируется, откроется чат @${lead.telegram}.`, en: `The text is copied and the chat with @${lead.telegram} opens.` })
-              : t({
-                  uz: `Bemor username qoldirmagan: chat Telegram raqami (${prettyPhone(telegramNumber)}) orqali ochiladi. Raqami yashirilgan boʻlsa ochilmaydi — unda WhatsApp yoki qoʻngʻiroq.`,
-                  ru: `Пациент не оставил username: чат откроется по номеру Telegram (${prettyPhone(telegramNumber)}). Если номер скрыт, чат не найдётся — тогда WhatsApp или звонок.`,
-                  en: `No username left: the chat opens by the Telegram number (${prettyPhone(telegramNumber)}). If the number is hidden it will not open, so use WhatsApp or a call.`,
-                })
-          : t({ uz: "Yuborgach, soʻrov «Bogʻlanildi» boʻladi.", ru: "После отправки заявка станет «На связи».", en: "After sending, the request moves to “In contact”." })}
+      <div className="lx-send-row">
+        <div className="lx-channels" role="group" aria-label={t({ uz: "Qayerga yozish", ru: "Куда написать", en: "Where to write" })}>
+          {channels.map((c) => {
+            const Mark = BRAND_MARK[c];
+            return (
+              <button key={c} type="button" className={`lx-brand-btn is-${c}${channel === c ? " is-picked" : ""}`} aria-pressed={channel === c} aria-label={t(CONTACT_TEXT[c])} title={t(CONTACT_TEXT[c])} onClick={() => setChannel(c)}>
+                <Mark size={21} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+        <a
+          className="lx-send"
+          href={href}
+          target={channel === "email" ? undefined : "_blank"}
+          rel="noreferrer"
+          onClick={() => {
+            if (channel === "telegram") void navigator.clipboard?.writeText(text).then(() => setCopied(true), () => setCopied(false));
+            onSent();
+          }}
+        >
+          {sendLabel}
+          <PaperPlaneRight size={17} weight="fill" />
+        </a>
+      </div>
+      <p className="lx-hint">
+        {channel === "telegram" && copied
+          ? t({ uz: "Matn nusxalandi — Telegram chatiga joylashtiring.", ru: "Текст скопирован — вставьте его в чат Telegram.", en: "Text copied: paste it into the Telegram chat." })
+          : channel === "telegram" && !lead.telegram
+            ? t({
+                uz: `Username yoʻq: chat raqam (${prettyPhone(telegramNumber)}) orqali ochiladi, raqam yashirilgan boʻlsa topilmaydi.`,
+                ru: `Username нет: чат откроется по номеру (${prettyPhone(telegramNumber)}), если номер скрыт — не найдётся.`,
+                en: `No username: the chat opens by number (${prettyPhone(telegramNumber)}) and is not found if the number is hidden.`,
+              })
+            : t({ uz: "Yuborgach, soʻrov «Bogʻlanildi» boʻladi.", ru: "После отправки заявка станет «На связи».", en: "After sending, the request moves to “In contact”." })}
       </p>
-    </div>
+    </section>
   );
 }

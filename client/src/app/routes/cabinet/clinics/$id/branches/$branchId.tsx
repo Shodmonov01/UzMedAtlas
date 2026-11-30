@@ -158,27 +158,28 @@ function EditBranchPage() {
         <ArrowLeft size={18} weight="bold" />
         {t({ uz: "Filiallar", ru: "Филиалы", en: "Branches" })}
       </Link>
-      <section className="ce-hero">
-        <span className="ce-hero-pin">
-          <MapPin size={30} weight="fill" />
-        </span>
-        <div className="min-w-0">
-          <p className="ce-hero-kicker">{t({ uz: "Filial", ru: "Филиал", en: "Branch" })}</p>
-          <h1>{b.nameRu || b.nameEn}</h1>
-          <p className="ce-hero-meta">
-            <span>{CITY_LABELS[b.city] || b.city}</span>
-            {b.phone ? <span>{b.phone}</span> : null}
-          </p>
+      <header className="lx-head">
+        <div className="lx-head-who">
+          <span className="lx-head-pin">
+            <MapPin size={26} />
+          </span>
+          <div className="min-w-0">
+            <p className="lx-eyebrow">
+              {t({ uz: "Filial", ru: "Филиал", en: "Branch" })} · {CITY_LABELS[b.city] || b.city}
+              {b.phone ? ` · ${b.phone}` : ""}
+            </p>
+            <h1>{b.nameRu || b.nameEn}</h1>
+          </div>
         </div>
         {clinic.data.status === "published" && b.slug ? (
-          <div className="ce-hero-actions">
-            <Link to="/clinics/$slug/branches/$branchSlug" params={{ slug: clinic.data.slug, branchSlug: b.slug }} target="_blank" className="cab-btn">
+          <div className="lx-head-actions">
+            <Link to="/clinics/$slug/branches/$branchSlug" params={{ slug: clinic.data.slug, branchSlug: b.slug }} target="_blank" className="cab-btn is-big">
               <ArrowSquareOut size={18} />
               {t({ uz: "Saytda koʻrish", ru: "Открыть на сайте", en: "View on the site" })}
             </Link>
           </div>
         ) : null}
-      </section>
+      </header>
       {gate.notice}
 
       <div className="ce">

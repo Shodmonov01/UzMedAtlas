@@ -71,7 +71,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
     ) : null;
 
   return (
-    <div className={`cab${clinicId ? " has-bar" : ""}${onLeads ? " is-wide" : ""}`}>
+    <div className={`cab${clinicId ? " has-bar" : ""}`}>
       <header className="cab-top">
         <div className="cab-top-inner">
           <Link to="/cabinet" className="cab-brand" aria-label={t({ uz: "Kabinet", ru: "Кабинет", en: "Cabinet" })}>
