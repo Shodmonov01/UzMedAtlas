@@ -27,6 +27,21 @@ const router = createRouter({
   defaultPreload: "intent",
 });
 
+// Yandex.Metrika (its counter is in index.html) counts the page the visitor lands on by itself, but moving to
+// another page inside the app does not reload it, so each new page is reported here. Filter or search changes on
+// the same page are not counted as new pages.
+const METRIKA_ID = 114771893;
+let reportedPath = window.location.pathname;
+let reportedUrl = window.location.href;
+router.subscribe("onResolved", ({ toLocation }) => {
+  if (toLocation.pathname === reportedPath) return;
+  const url = window.location.href;
+  const ym = (window as unknown as { ym?: (...args: unknown[]) => void }).ym;
+  ym?.(METRIKA_ID, "hit", url, { referer: reportedUrl });
+  reportedPath = toLocation.pathname;
+  reportedUrl = url;
+});
+
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
