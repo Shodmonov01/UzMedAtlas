@@ -15,6 +15,7 @@ import { prisma } from "../lib/db";
 import { queueClinicNotification } from "../lib/telegram";
 import { parseLanguages } from "../lib/format";
 import { checkRateLimit } from "../lib/rate-limit";
+import { splitTelegramLine } from "../lib/leads";
 import { slugify, validateClinicForModeration } from "../lib/clinic-workflow";
 import {
   branchDetailInclude,
@@ -2053,31 +2054,39 @@ export async function cabinetRoutes(app: FastifyInstance) {
     });
 
     return {
-      items: leads.map((lead) => ({
-        id: lead.id,
-        fullName: lead.fullName,
-        country: lead.country,
-        phone: lead.phone,
-        email: lead.email,
-        contactMethod: lead.contactMethod,
-        arrivalType: lead.arrivalType,
-        arrivalDate: lead.arrivalDate,
-        medicalNeed: lead.medicalNeed,
-        symptoms: lead.symptoms,
-        age: lead.age,
-        source: lead.source,
-        status: lead.status,
-        preferredHours: lead.preferredHours,
-        notes: lead.notes,
-        recommendedSpecialty: lead.recommendedSpecialty
-          ? {
-              slug: lead.recommendedSpecialty.slug,
-              nameRu: lead.recommendedSpecialty.nameRu,
-              nameEn: lead.recommendedSpecialty.nameEn,
-            }
-          : null,
-        createdAt: lead.createdAt,
-      })),
+      items: leads.map((lead) => {
+        const need = splitTelegramLine(lead.medicalNeed);
+        return {
+          id: lead.id,
+          fullName: lead.fullName,
+          country: lead.country,
+          phone: lead.phone,
+          email: lead.email,
+          telegram: need.username,
+          telegramPhone: need.phone,
+          contactMethod: lead.contactMethod,
+          arrivalType: lead.arrivalType,
+          arrivalDate: lead.arrivalDate,
+          medicalNeed: need.text,
+          symptoms: lead.symptoms,
+          age: lead.age,
+          gender: lead.gender,
+          duration: lead.duration,
+          forChild: lead.forChild,
+          source: lead.source,
+          status: lead.status,
+          preferredHours: lead.preferredHours,
+          notes: lead.notes,
+          recommendedSpecialty: lead.recommendedSpecialty
+            ? {
+                slug: lead.recommendedSpecialty.slug,
+                nameRu: lead.recommendedSpecialty.nameRu,
+                nameEn: lead.recommendedSpecialty.nameEn,
+              }
+            : null,
+          createdAt: lead.createdAt,
+        };
+      }),
     };
   });
 

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Prisma, TelegramConnection } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { prisma } from "./db";
+import { siteOrigin } from "./seo";
 
 export type TelegramTarget = {
   subject: string; kind: "administrator" | "staff" | "clinic";
@@ -58,7 +59,8 @@ export async function queueClinicNotification(tx: Prisma.TransactionClient, opti
     ...(options.audience !== "staff" && options.clinic.ownerId
       ? [{ kind: "clinic", clinicId: options.clinic.id, ownerId: options.clinic.ownerId }] : []),
   ] } });
-  const site = (process.env.SITE_URL || "http://localhost:5173").replace(/\/$/, "");
+  // Telegram refuses a button that opens localhost or plain http, so a missing or local SITE_URL means the live site.
+  const site = siteOrigin();
   const recipients = new Set<string>();
   connections.sort((a, b) => Number(a.kind === "clinic") - Number(b.kind === "clinic"));
   for (const connection of connections) {
@@ -68,7 +70,8 @@ export async function queueClinicNotification(tx: Prisma.TransactionClient, opti
     const staff = connection.kind !== "clinic";
     const route = staff
       ? options.leadId ? `/moderation/leads/${options.leadId}` : `/moderation/${options.clinic.id}`
-      : options.leadId ? `/cabinet/clinics/${options.clinic.id}/leads` : `/cabinet/clinics/${options.clinic.id}`;
+      // The clinic lands on its requests with this one picked out (also after signing in first).
+      : options.leadId ? `/cabinet/clinics/${options.clinic.id}/leads?lead=${options.leadId}` : `/cabinet/clinics/${options.clinic.id}`;
     const dedupeKey = `event:${options.eventKey}:${connection.chatId}`;
     await tx.telegramDelivery.upsert({ where: { dedupeKey }, update: {}, create: {
       dedupeKey, connectionId: connection.id, chatId: connection.chatId,

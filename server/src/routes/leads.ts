@@ -12,7 +12,7 @@ import { prisma } from "../lib/db";
 import { ensureSessionId } from "../lib/auth";
 import { checkRateLimit } from "../lib/rate-limit";
 import { trackEvent } from "../lib/analytics";
-import { isRecentDuplicate } from "../lib/leads";
+import { isRecentDuplicate, normalizePhone, normalizeTelegramUsername, withTelegramLine } from "../lib/leads";
 import { queueClinicNotification } from "../lib/telegram";
 
 const leadBodySchema = z.object({
@@ -21,6 +21,8 @@ const leadBodySchema = z.object({
   phone: z.string().trim().min(8).max(40),
   email: z.string().trim().email().max(120).optional().nullable().or(z.literal("")),
   contactMethod: z.enum(CONTACT_METHODS),
+  telegramUsername: z.string().trim().max(60).optional().nullable(),
+  telegramPhone: z.string().trim().max(40).optional().nullable(),
   arrivalType: z.enum(ARRIVAL_TYPES).default("undecided"),
   arrivalDate: z.string().trim().max(40).optional().nullable(),
   medicalNeed: z.string().trim().max(1500).optional().nullable(),
@@ -67,6 +69,15 @@ export async function leadsRoutes(app: FastifyInstance) {
     const phone = parsed.data.phone.replace(/[^\d+]/g, "");
     if (!/^\+[0-9]{8,16}$/.test(phone)) {
       return reply.code(400).send({ error: "invalid_phone" });
+    }
+
+    const telegramUsername = normalizeTelegramUsername(parsed.data.telegramUsername);
+    if (telegramUsername === null) {
+      return reply.code(400).send({ error: "invalid_telegram" });
+    }
+    const telegramPhone = parsed.data.telegramPhone?.trim() ? normalizePhone(parsed.data.telegramPhone) : "";
+    if (telegramPhone === null) {
+      return reply.code(400).send({ error: "invalid_telegram_phone" });
     }
 
     const clinic = await prisma.clinic.findFirst({
@@ -119,7 +130,7 @@ export async function leadsRoutes(app: FastifyInstance) {
         arrivalType: parsed.data.arrivalType,
         arrivalDate:
           parsed.data.arrivalType === "undecided" ? null : parsed.data.arrivalDate || null,
-        medicalNeed: usedChecker ? parsed.data.medicalNeed || null : parsed.data.medicalNeed || null,
+        medicalNeed: withTelegramLine(parsed.data.medicalNeed, { username: telegramUsername || null, phone: telegramPhone || null }),
         symptoms: usedChecker ? parsed.data.symptoms || null : null,
         age: usedChecker ? parsed.data.age ?? null : null,
         gender: usedChecker ? parsed.data.gender ?? null : null,

@@ -815,12 +815,19 @@ export type CabinetLead = {
   country: string;
   phone: string;
   email: string | null;
+  /** The patient's Telegram username, without "@", when they gave one. */
+  telegram?: string | null;
+  /** The number the patient's Telegram uses, when they gave one. */
+  telegramPhone?: string | null;
   contactMethod: string;
   arrivalType?: string;
   arrivalDate?: string | null;
   medicalNeed: string | null;
   symptoms: string | null;
   age: number | null;
+  gender?: "female" | "male" | "prefer_not" | null;
+  duration?: "few_days" | "few_weeks" | "few_months" | "more_than_year" | null;
+  forChild?: boolean;
   source: string;
   status: string;
   preferredHours: string | null;
@@ -829,6 +836,31 @@ export type CabinetLead = {
   createdAt: string;
   clinic?: { id: string; slug: string; nameRu: string; nameEn: string };
 };
+
+/** The clinic a cabinet invitation is for (only what the invitation page shows). */
+export type CabinetJoinClinic = { id: string; nameEn: string; nameRu: string; logoUrl: string | null; city: string };
+
+export async function fetchCabinetJoin(token: string) {
+  const { data } = await api.get<{ clinic: CabinetJoinClinic }>(`/api/cabinet/join/${encodeURIComponent(token)}`);
+  return data.clinic;
+}
+
+export async function acceptCabinetJoin(token: string, payload: { email: string; password: string }) {
+  const { data } = await api.post<{ ok: true; clinicId: string }>(`/api/cabinet/join/${encodeURIComponent(token)}`, payload);
+  return data;
+}
+
+export type CabinetAccess = { owner: { email: string; name: string; clinicCount: number } | null };
+
+export async function fetchClinicCabinetAccess(clinicId: string) {
+  const { data } = await api.get<CabinetAccess>(`/api/admin/clinics/${clinicId}/cabinet-access`);
+  return data;
+}
+
+export async function createClinicCabinetInvite(clinicId: string) {
+  const { data } = await api.post<{ token: string; expiresAt: string }>(`/api/admin/clinics/${clinicId}/cabinet-invite`);
+  return data;
+}
 
 export async function fetchCabinetLeads(clinicId: string, status?: string) {
   const { data } = await api.get<{ items: CabinetLead[] }>(`/api/cabinet/clinics/${clinicId}/leads`, {

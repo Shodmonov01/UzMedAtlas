@@ -35,6 +35,8 @@ let reportedPath = window.location.pathname;
 let reportedUrl = window.location.href;
 router.subscribe("onResolved", ({ toLocation }) => {
   if (toLocation.pathname === reportedPath) return;
+  // The clinic cabinet and the moderation desk are never reported (patients' details).
+  if (/^\/(cabinet|moderation)(\/|$)/.test(toLocation.pathname)) return;
   const url = window.location.href;
   const ym = (window as unknown as { ym?: (...args: unknown[]) => void }).ym;
   ym?.(METRIKA_ID, "hit", url, { referer: reportedUrl });

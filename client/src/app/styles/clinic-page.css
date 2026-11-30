@@ -489,6 +489,8 @@
 .cp-lead form { display: grid; gap: 14px; margin-top: 22px; }
 .cp-lead-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .cp-lead label { display: grid; gap: 7px; min-width: 0; color: var(--ink); font-size: 13px; font-weight: 700; }
+.cp-lead-tg { display: grid; gap: 7px; }
+.cp-lead-hint { color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.5; }
 .cp-lead .pill-btn { justify-content: space-between; width: 100%; margin-top: 4px; }
 .cp-lead .pill-btn:disabled { opacity: .6; cursor: wait; }
 .cp-lead-fine { color: var(--muted); font-size: 12px; line-height: 1.55; text-align: center; }

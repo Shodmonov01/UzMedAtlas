@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { CaretDown, CheckCircle, Circle } from "@phosphor-icons/react";
 import type { CabinetDoctor } from "@/shared/api/cabinet";
 import { addClinicDoctor, setBranchDoctors } from "@/shared/api/cabinet";
-import { Field, FormGroup } from "./FormField";
+import { pickName, useLang } from "@/shared/i18n/lang";
+import { AddPanel, F } from "./EditorUi";
 
 type Props = {
   clinicId: string;
@@ -9,197 +11,193 @@ type Props = {
   clinicDoctors: CabinetDoctor[];
   branchDoctorIds: string[];
   specialtyIds: string[];
-  specialtyOptions: { id: string; nameRu: string; nameEn: string }[];
+  specialtyOptions: { id: string; nameRu: string; nameEn: string; nameUz?: string }[];
   onUpload?: (file: File) => Promise<string>;
   locked?: boolean;
   onChanged: () => Promise<void>;
 };
 
-export function BranchDoctorsPanel({
-  clinicId,
-  branchId,
-  clinicDoctors,
-  branchDoctorIds,
-  specialtyIds,
-  specialtyOptions,
-  onUpload,
-  locked,
-  onChanged,
-}: Props) {
+/** Which of the clinic's doctors see patients at this branch (tap to tick), and a new doctor added straight here. */
+export function BranchDoctorsPanel({ clinicId, branchId, clinicDoctors, branchDoctorIds, specialtyIds, specialtyOptions, onUpload, locked, onChanged }: Props) {
+  const { t, lang } = useLang();
   const [selected, setSelected] = useState<string[]>(branchDoctorIds);
   const [saving, setSaving] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const selectedKey = useMemo(() => branchDoctorIds.slice().sort().join(","), [branchDoctorIds]);
+  const savedKey = useMemo(() => branchDoctorIds.slice().sort().join(","), [branchDoctorIds]);
   const localKey = useMemo(() => selected.slice().sort().join(","), [selected]);
-  const dirty = selectedKey !== localKey;
+  const dirty = savedKey !== localKey;
 
   useEffect(() => {
     setSelected(branchDoctorIds);
-  }, [selectedKey, branchDoctorIds]);
+  }, [savedKey, branchDoctorIds]);
 
   return (
-    <div className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6">
-      <h2 className="text-xl font-extrabold">Branch doctors</h2>
-      <p className="text-sm text-muted">Tick existing doctors or add a new one.</p>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      {message ? <p className="text-sm font-bold text-primary">{message}</p> : null}
-
+    <div className="ce-form">
+      <p className="ce-lead">{t({ uz: "Shu filialda qabul qiladigan shifokorlarni belgilang.", ru: "Отметьте врачей, которые принимают в этом филиале.", en: "Tick the doctors who see patients at this branch." })}</p>
+      {error ? <p className="ce-error">{error}</p> : null}
+      {message ? <p className="ce-notice is-success">{message}</p> : null}
       {clinicDoctors.length ? (
-        <ul className="space-y-2">
-          {clinicDoctors.map((doctor) => (
-            <li key={doctor.id}>
-              <label className="flex items-start gap-3 rounded-xl border border-line p-3 text-sm">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  disabled={locked}
-                  checked={selected.includes(doctor.id)}
-                  onChange={(e) => {
-                    setSelected((prev) =>
-                      e.target.checked ? [...prev, doctor.id] : prev.filter((x) => x !== doctor.id),
-                    );
-                  }}
-                />
-                <span>
-                  <span className="block font-bold">{doctor.nameRu || doctor.nameEn}</span>
-                  <span className="text-muted">{doctor.roleRu || doctor.roleEn}</span>
+        <div className="ce-specs">
+          {clinicDoctors.map((doctor) => {
+            const on = selected.includes(doctor.id);
+            return (
+              <button key={doctor.id} type="button" className={`ce-spec is-person${on ? " is-on" : ""}`} aria-pressed={on} disabled={locked} onClick={() => setSelected((prev) => (on ? prev.filter((x) => x !== doctor.id) : [...prev, doctor.id]))}>
+                {on ? <CheckCircle size={20} weight="fill" /> : <Circle size={20} />}
+                {doctor.photoUrl ? <img src={doctor.photoUrl} alt="" /> : null}
+                <span className="min-w-0">
+                  <strong>{doctor.nameRu || doctor.nameEn}</strong>
+                  <small>{doctor.roleRu || doctor.roleEn}</small>
                 </span>
-              </label>
-            </li>
-          ))}
-        </ul>
+              </button>
+            );
+          })}
+        </div>
       ) : (
-        <p className="text-sm text-muted">The clinic has no doctors yet.</p>
+        <p className="ce-empty">{t({ uz: "Klinikada hali shifokor yoʻq — pastdan qoʻshing.", ru: "В клинике пока нет врачей — добавьте ниже.", en: "The clinic has no doctors yet: add one below." })}</p>
       )}
-
       {!locked && dirty ? (
-        <button
-          type="button"
-          className="btn btn-primary text-sm"
-          disabled={saving}
-          onClick={async () => {
-            setSaving(true);
-            setError(null);
-            try {
-              await setBranchDoctors(clinicId, branchId, selected);
-              setMessage("Doctors saved for this branch");
-              await onChanged();
-            } catch {
-              setError("Could not save the doctors");
-            } finally {
-              setSaving(false);
-            }
-          }}
-        >
-          {saving ? "Saving…" : "Save doctors"}
-        </button>
+        <div className="ce-form-foot">
+          <button
+            type="button"
+            className="cab-btn is-ink"
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              setError(null);
+              try {
+                await setBranchDoctors(clinicId, branchId, selected);
+                setMessage(t({ uz: "Shifokorlar saqlandi", ru: "Врачи сохранены", en: "Doctors saved" }));
+                await onChanged();
+              } catch {
+                setError(t({ uz: "Saqlab boʻlmadi", ru: "Не удалось сохранить", en: "Could not save" }));
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            {saving ? t({ uz: "Saqlanmoqda…", ru: "Сохраняем…", en: "Saving…" }) : t({ uz: "Tanlovni saqlash", ru: "Сохранить выбор", en: "Save the choice" })}
+          </button>
+        </div>
       ) : null}
 
       {!locked ? (
-        <form
-          className="space-y-3 border-t border-line pt-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setError(null);
-            const form = e.currentTarget;
-            const fd = new FormData(form);
-            try {
-              const photoFile = (form.elements.namedItem("photoFile") as HTMLInputElement)?.files?.[0];
-              const photoUrl = photoFile && onUpload
-                ? await onUpload(photoFile)
-                : String(fd.get("photoUrl") || "") || null;
-              await addClinicDoctor(clinicId, {
-                nameRu: String(fd.get("nameRu")),
-                nameEn: String(fd.get("nameEn")),
-                roleRu: String(fd.get("roleRu") || ""),
-                roleEn: String(fd.get("roleEn") || ""),
-                category: String(fd.get("category") || ""),
-                bioRu: String(fd.get("bioRu") || ""),
-                certsRu: String(fd.get("certsRu") || ""),
-                continuingEducationRu: String(fd.get("continuingEducationRu") || ""),
-                internationalExperienceRu: String(fd.get("internationalExperienceRu") || ""),
-                researchActivityRu: String(fd.get("researchActivityRu") || ""),
-                awardsRu: String(fd.get("awardsRu") || ""),
-                achievementsRu: String(fd.get("achievementsRu") || ""),
-                photoUrl,
-                experienceYears: fd.get("experienceYears") ? Number(fd.get("experienceYears")) : null,
-                specialtyIds: [String(fd.get("specialtyId") || "")].filter(Boolean),
-                branchIds: [branchId],
-              });
-              form.reset();
-              setMessage("Doctor added to this branch");
-              await onChanged();
-            } catch {
-              setError("Could not add the doctor");
-            }
-          }}
-        >
-          <div>
-            <h3 className="font-extrabold">New doctor</h3>
-            <p className="mt-1 text-sm text-muted">Not in the list above? Add them and they appear in this branch right away. Fields with an asterisk are required.</p>
-          </div>
-          <FormGroup title="Who">
-            <Field label="Full name (RU) *">
-              <input name="nameRu" required className="field" placeholder="e.g. Алишер Рахимов" />
-            </Field>
-            <Field label="Full name (EN) *">
-              <input name="nameEn" required className="field" placeholder="For example, Alisher Rakhimov" />
-            </Field>
-            <Field label="Position (RU)">
-              <input name="roleRu" className="field" placeholder="e.g. кардиолог" />
-            </Field>
-            <Field label="Position (EN)">
-              <input name="roleEn" className="field" placeholder="For example, cardiologist" />
-            </Field>
-            <Field label="Experience, years">
-              <input name="experienceYears" type="number" min={0} className="field" placeholder="10" />
-            </Field>
-            <Field label="Medical category">
-              <select name="category" className="field" defaultValue=""><option value="">No category</option><option value="highest">Highest</option><option value="first">First</option><option value="second">Second</option><option value="other">Other</option></select>
-            </Field>
-            <Field label="Specialty" hint="From the clinic specialties">
-              <select name="specialtyId" className="field" defaultValue={specialtyIds[0] || ""}><option value="">Not chosen</option>{specialtyOptions.filter((specialty) => specialtyIds.includes(specialty.id)).map((specialty) => <option key={specialty.id} value={specialty.id}>{specialty.nameEn || specialty.nameRu}</option>)}</select>
-            </Field>
-          </FormGroup>
-          <FormGroup title="Photo">
-            {onUpload ? (
-              <Field label="Upload a file" hint="A portrait, square works best">
-                <input name="photoFile" type="file" accept="image/*" className="field" />
-              </Field>
-            ) : null}
-            <Field label={onUpload ? "Or a photo link" : "Photo link"}>
-              <input name="photoUrl" className="field" placeholder="https://…" />
-            </Field>
-          </FormGroup>
-          <FormGroup title="About the doctor">
-            <Field label="Short bio" wide>
-              <textarea name="bioRu" rows={2} className="field" placeholder="What they do and which cases they handle" />
-            </Field>
-            <Field label="Certificates">
-              <textarea name="certsRu" rows={2} className="field" />
-            </Field>
-            <Field label="Further training">
-              <textarea name="continuingEducationRu" rows={2} className="field" />
-            </Field>
-            <Field label="International experience">
-              <textarea name="internationalExperienceRu" rows={2} className="field" />
-            </Field>
-            <Field label="Research">
-              <textarea name="researchActivityRu" rows={2} className="field" />
-            </Field>
-            <Field label="Awards">
-              <textarea name="awardsRu" rows={2} className="field" />
-            </Field>
-            <Field label="Achievements">
-              <textarea name="achievementsRu" rows={2} className="field" />
-            </Field>
-          </FormGroup>
-          <button type="submit" className="btn btn-primary text-sm">
-            Add doctor
-          </button>
-        </form>
+        <AddPanel label={t({ uz: "Yangi shifokor qoʻshish", ru: "Добавить нового врача", en: "Add a new doctor" })} open={adding} onOpen={() => setAdding(true)} onClose={() => setAdding(false)}>
+          <form
+            className="ce-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError(null);
+              const form = e.currentTarget;
+              const fd = new FormData(form);
+              const get = (key: string) => String(fd.get(key) || "").trim();
+              try {
+                const photoFile = (form.elements.namedItem("photoFile") as HTMLInputElement)?.files?.[0];
+                const photoUrl = photoFile && onUpload ? await onUpload(photoFile) : null;
+                const nameRu = get("nameRu");
+                await addClinicDoctor(clinicId, {
+                  nameRu,
+                  nameEn: get("nameEn") || nameRu,
+                  roleRu: get("roleRu"),
+                  roleEn: get("roleEn"),
+                  category: get("category"),
+                  bioRu: get("bioRu"),
+                  certsRu: get("certsRu"),
+                  continuingEducationRu: get("continuingEducationRu"),
+                  internationalExperienceRu: get("internationalExperienceRu"),
+                  researchActivityRu: get("researchActivityRu"),
+                  awardsRu: get("awardsRu"),
+                  achievementsRu: get("achievementsRu"),
+                  photoUrl,
+                  experienceYears: fd.get("experienceYears") ? Number(fd.get("experienceYears")) : null,
+                  specialtyIds: [get("specialtyId")].filter(Boolean),
+                  branchIds: [branchId],
+                });
+                form.reset();
+                setAdding(false);
+                setMessage(t({ uz: "Shifokor shu filialga qoʻshildi", ru: "Врач добавлен в этот филиал", en: "Doctor added to this branch" }));
+                await onChanged();
+              } catch {
+                setError(t({ uz: "Shifokorni qoʻshib boʻlmadi", ru: "Не удалось добавить врача", en: "Could not add the doctor" }));
+              }
+            }}
+          >
+            <div className="ce-grid">
+              <F label={t({ uz: "Ism-familiyasi *", ru: "ФИО *", en: "Full name *" })} hint={t({ uz: "Ruscha", ru: "По-русски", en: "In Russian" })}>
+                <input name="nameRu" required className="field" placeholder="Алишер Рахимов" />
+              </F>
+              <F label={t({ uz: "Ism-familiyasi (inglizcha)", ru: "ФИО (по-английски)", en: "Full name (English)" })}>
+                <input name="nameEn" className="field" placeholder="Alisher Rakhimov" />
+              </F>
+              <F label={t({ uz: "Mutaxassisligi", ru: "Специальность", en: "Position" })}>
+                <input name="roleRu" className="field" placeholder="кардиолог" />
+              </F>
+              <F label={t({ uz: "Tajribasi, yil", ru: "Стаж, лет", en: "Experience, years" })}>
+                <input name="experienceYears" type="number" min={0} className="field" placeholder="10" />
+              </F>
+              <F label={t({ uz: "Toifasi", ru: "Категория", en: "Category" })}>
+                <select name="category" className="field" defaultValue="">
+                  <option value="">{t({ uz: "Toifasiz", ru: "Без категории", en: "No category" })}</option>
+                  <option value="highest">{t({ uz: "Oliy toifa", ru: "Высшая", en: "Highest" })}</option>
+                  <option value="first">{t({ uz: "Birinchi toifa", ru: "Первая", en: "First" })}</option>
+                  <option value="second">{t({ uz: "Ikkinchi toifa", ru: "Вторая", en: "Second" })}</option>
+                  <option value="other">{t({ uz: "Boshqa", ru: "Другая", en: "Other" })}</option>
+                </select>
+              </F>
+              <F label={t({ uz: "Yoʻnalishi", ru: "Направление", en: "Specialty" })}>
+                <select name="specialtyId" className="field" defaultValue={specialtyIds[0] || ""}>
+                  <option value="">{t({ uz: "Tanlanmagan", ru: "Не выбрано", en: "Not chosen" })}</option>
+                  {specialtyOptions.filter((s) => specialtyIds.includes(s.id)).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {pickName(lang, s.nameRu, s.nameEn, s.nameUz)}
+                    </option>
+                  ))}
+                </select>
+              </F>
+              {onUpload ? (
+                <F label={t({ uz: "Rasmi", ru: "Фото", en: "Photo" })} hint={t({ uz: "Portret, kvadrat rasm yaxshi chiqadi", ru: "Портрет, лучше квадратный", en: "A portrait, square works best" })}>
+                  <input name="photoFile" type="file" accept="image/*" className="field" />
+                </F>
+              ) : null}
+              <F label={t({ uz: "Qisqacha u haqida", ru: "Кратко о враче", en: "Short bio" })} wide>
+                <textarea name="bioRu" rows={2} className="field" />
+              </F>
+            </div>
+            <details className="ce-more">
+              <summary>
+                {t({ uz: "Batafsil: sertifikatlar, malaka, mukofotlar", ru: "Подробнее: сертификаты, обучение, награды", en: "More: certificates, training, awards" })}
+                <CaretDown size={16} />
+              </summary>
+              <div className="ce-grid">
+                <F label={t({ uz: "Sertifikatlar", ru: "Сертификаты", en: "Certificates" })}>
+                  <textarea name="certsRu" rows={2} className="field" />
+                </F>
+                <F label={t({ uz: "Malaka oshirish", ru: "Повышение квалификации", en: "Further training" })}>
+                  <textarea name="continuingEducationRu" rows={2} className="field" />
+                </F>
+                <F label={t({ uz: "Xorijiy tajriba", ru: "Зарубежный опыт", en: "International experience" })}>
+                  <textarea name="internationalExperienceRu" rows={2} className="field" />
+                </F>
+                <F label={t({ uz: "Ilmiy faoliyat", ru: "Научная деятельность", en: "Research" })}>
+                  <textarea name="researchActivityRu" rows={2} className="field" />
+                </F>
+                <F label={t({ uz: "Mukofotlar", ru: "Награды", en: "Awards" })}>
+                  <textarea name="awardsRu" rows={2} className="field" />
+                </F>
+                <F label={t({ uz: "Yutuqlar", ru: "Достижения", en: "Achievements" })}>
+                  <textarea name="achievementsRu" rows={2} className="field" />
+                </F>
+              </div>
+            </details>
+            <div className="ce-form-foot">
+              <button type="submit" className="cab-btn is-ink">
+                {t({ uz: "Shifokorni qoʻshish", ru: "Добавить врача", en: "Add the doctor" })}
+              </button>
+            </div>
+          </form>
+        </AddPanel>
       ) : null}
     </div>
   );

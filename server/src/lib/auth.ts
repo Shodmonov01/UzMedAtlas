@@ -23,6 +23,16 @@ function safeEqual(a: string, b: string) {
   }
 }
 
+/** An HMAC of a value with the session secret, for links the server checks again later (cabinet invitations). */
+export function signValue(value: string) {
+  return sign(value);
+}
+
+/** Compares two signatures in constant time. */
+export function sameSignature(a: string, b: string) {
+  return safeEqual(a, b);
+}
+
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const hash = scryptSync(password, salt, 64).toString("hex");

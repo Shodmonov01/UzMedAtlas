@@ -231,3 +231,79 @@ describe("Telegram roles, invitations and delivery", () => {
     await listening.close();
   });
 });
+
+describe("Clinic cabinet invitations", () => {
+  async function issue(id: string, cookie: string) {
+    const response = await app.inject({ method: "POST", url: `/api/admin/clinics/${id}/cabinet-invite`, headers: { cookie } });
+    expect(response.statusCode, response.body).toBe(200);
+    return (response.json() as { token: string }).token;
+  }
+  const join = (token: string, email: string, password: string) =>
+    app.inject({ method: "POST", url: `/api/cabinet/join/${token}`, payload: { email, password } });
+  const clinicCookie = (response: { headers: Record<string, unknown> }) => {
+    const cookies = response.headers["set-cookie"] as string | string[];
+    return (Array.isArray(cookies) ? cookies : [cookies]).find((c) => c?.startsWith("uma_clinic="))!.split(";")[0];
+  };
+
+  it("moves a clinic into a new account once, signs it in and drops the old Telegram link", async () => {
+    expect((await app.inject({ method: "POST", url: `/api/admin/clinics/${clinicId}/cabinet-invite` })).statusCode).toBe(401);
+    await connection(`clinic:${clinicId}:${ownerId}`, "clinic", 10002, { clinicId, ownerId });
+    const token = await issue(clinicId, await rootCookie());
+    const page = await app.inject({ method: "GET", url: `/api/cabinet/join/${token}` });
+    expect(page.statusCode).toBe(200);
+    expect(page.json().clinic).toEqual(expect.objectContaining({ id: clinicId, nameEn: "Test clinic" }));
+    expect(JSON.stringify(page.json())).not.toContain("owner@example.test");
+
+    expect((await join(token, "new-clinic@example.test", "short")).json().error).toBe("weak_password");
+    const joined = await join(token, "New-Clinic@example.test", "new-clinic-password");
+    expect(joined.statusCode, joined.body).toBe(200);
+    const owner = await db.clinicOwner.findUniqueOrThrow({ where: { email: "new-clinic@example.test" } });
+    expect((await db.clinic.findUniqueOrThrow({ where: { id: clinicId } })).ownerId).toBe(owner.id);
+    expect((await db.telegramConnection.findFirstOrThrow({ where: { clinicId } })).active).toBe(false);
+
+    // The new account sees this clinic only; the old one no longer sees it.
+    const mine = await app.inject({ method: "GET", url: "/api/cabinet/clinics", headers: { cookie: clinicCookie(joined) } });
+    expect(mine.json().items.map((c: { id: string }) => c.id)).toEqual([clinicId]);
+    const old = await app.inject({ method: "GET", url: `/api/cabinet/clinics/${clinicId}/leads`, headers: { cookie: await cabinetCookie() } });
+    expect(old.statusCode).toBe(404);
+
+    // Used once: the same link no longer opens or moves anything.
+    expect((await app.inject({ method: "GET", url: `/api/cabinet/join/${token}` })).statusCode).toBe(404);
+    expect((await join(token, "other@example.test", "other-owner-password")).statusCode).toBe(410);
+    expect(await db.clinic.count({ where: { ownerId: otherOwnerId } })).toBe(1);
+  });
+
+  it("asks an existing account for its own password and refuses forged links", async () => {
+    const token = await issue(clinicId, await rootCookie());
+    expect((await join(token, "other@example.test", "wrong-password")).statusCode).toBe(401);
+    expect((await db.clinic.findUniqueOrThrow({ where: { id: clinicId } })).ownerId).toBe(ownerId);
+    const [id, exp] = token.split(".");
+    const later = (parseInt(exp, 36) + 1000).toString(36);
+    expect((await app.inject({ method: "GET", url: `/api/cabinet/join/${id}.${later}.${"0".repeat(32)}` })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: `/api/cabinet/join/${otherClinicId}.${token.split(".").slice(1).join(".")}` })).statusCode).toBe(404);
+    expect((await join(token, "other@example.test", "other-owner-password")).statusCode).toBe(200);
+    expect((await db.clinic.findUniqueOrThrow({ where: { id: clinicId } })).ownerId).toBe(otherOwnerId);
+  });
+
+  it("lets a clinic invite its own Telegram and points lead buttons at the request on the live site", async () => {
+    const cookie = await cabinetCookie();
+    expect((await app.inject({ method: "POST", url: `/api/cabinet/clinics/${otherClinicId}/telegram/invite`, headers: { cookie } })).statusCode).toBe(404);
+    const issued = await app.inject({ method: "POST", url: `/api/cabinet/clinics/${clinicId}/telegram/invite`, headers: { cookie } });
+    expect(issued.statusCode, issued.body).toBe(200);
+    await start(issued.json().url, 900, 10005);
+    expect((await db.telegramConnection.findFirstOrThrow({ where: { clinicId } })).ownerId).toBe(ownerId);
+
+    const previous = process.env.SITE_URL;
+    process.env.SITE_URL = "http://localhost:5173";
+    try {
+      const lead = await app.inject({ method: "POST", url: "/api/clinics/test-clinic/leads", payload: {
+        fullName: "Link test", country: "Uzbekistan", phone: "+998901234570", contactMethod: "whatsapp", consent: true, idempotencyKey: "link-test-key", medicalNeed: "Link test",
+      } });
+      expect(lead.statusCode, lead.body).toBe(201);
+      const message = await db.telegramDelivery.findFirstOrThrow({ where: { chatId: "10005", dedupeKey: { startsWith: "event:" } } });
+      expect(message.url).toBe(`https://uzmedguide.uz/cabinet/clinics/${clinicId}/leads?lead=${lead.json().id}`);
+    } finally {
+      process.env.SITE_URL = previous;
+    }
+  });
+});

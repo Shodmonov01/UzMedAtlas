@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { telegramStatus, telegramInvite, telegramDisconnect, ownerTelegramStatus, type Invite } from "@/shared/api/telegram";
+import { telegramStatus, telegramInvite, telegramDisconnect, type Invite } from "@/shared/api/telegram";
+import { createClinicCabinetInvite, fetchClinicCabinetAccess } from "@/shared/api/cabinet";
 import { WsIcon } from "@/widgets/workspace/Workspace";
 
 /** The Telegram mark in a small ink disc, at the head of the panels below. */
@@ -120,54 +121,89 @@ export function TelegramPanel({ clinicId }: { clinicId?: string }) {
   );
 }
 
-export function OwnerTelegramPanel() {
-  const qc = useQueryClient();
-  const status = useQuery({ queryKey: ["owner-telegram"], queryFn: ownerTelegramStatus, refetchInterval: 15000 });
+/** For the moderation desk: who holds a clinic's cabinet, and the clinic's invitation link. The clinic opens the link,
+ *  chooses its email and password, and the clinic moves into that account with all its requests. */
+export function CabinetAccessPanel({ clinicId }: { clinicId: string }) {
+  const access = useQuery({ queryKey: ["cabinet-access", clinicId], queryFn: () => fetchClinicCabinetAccess(clinicId) });
+  const [link, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const owner = access.data?.owner;
+  const shared = Boolean(owner && owner.clinicCount > 1);
   return (
     <section className="ws-card is-pad space-y-4">
       <div className="flex items-start gap-4">
-        <TelegramMark />
-        <div className="min-w-0">
-          <h2 className="ws-card-title">Telegram notifications</h2>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-paper text-ink">
+          <WsIcon name="user" size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="ws-card-title">Кабинет клиники</h2>
           <p className="ws-card-text">
-            To get new requests on Telegram, ask a moderator for a personal invitation. Each clinic is connected separately.
+            Ссылка для клиники: она сама придумает email и пароль, клиника перейдёт в её аккаунт вместе со всеми заявками.
           </p>
         </div>
+        {access.data ? <span className={`ws-status ${shared || !owner ? "is-moderation" : "is-published"}`}>{shared || !owner ? "Нет своего входа" : "Свой вход"}</span> : null}
       </div>
-      {status.isLoading ? <p className="text-sm text-muted">Loading…</p> : null}
-      {status.isError ? <p className="text-sm text-danger">Could not load the connections</p> : null}
-      {status.data?.length ? (
-        <ul className="ws-items">
-          {status.data.map((item) => (
-            <li key={item.clinicId} className="ws-item items-center">
-              <div className="ws-item-body">
-                <strong>{item.name}</strong>
-                <p>{item.connection ? `Connected: ${item.connection.displayName}` : "Telegram not connected"}</p>
-              </div>
-              {item.connection ? (
-                <button
-                  type="button"
-                  className="ws-pill is-danger"
-                  onClick={async () => {
-                    try {
-                      await telegramDisconnect(`/api/cabinet/telegram/${item.clinicId}`);
-                      await qc.invalidateQueries({ queryKey: ["owner-telegram"] });
-                    } catch {
-                      setError("Could not turn off notifications");
-                    }
-                  }}
-                >
-                  Disconnect
-                </button>
-              ) : (
-                <span className="ws-status is-draft">Not connected</span>
-              )}
-            </li>
-          ))}
-        </ul>
+      {access.isLoading ? <p className="text-sm text-muted">Проверяем…</p> : null}
+      {owner ? (
+        <p className="text-sm leading-relaxed text-ink">
+          Сейчас: <strong>{owner.email}</strong>
+          {shared ? ` — общий аккаунт на ${owner.clinicCount} клиник. Не давайте его клинике: в нём видны заявки всех этих клиник.` : null}
+        </p>
+      ) : access.data ? (
+        <p className="text-sm text-ink">У клиники пока нет аккаунта.</p>
       ) : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="ws-pill is-ink"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setError(null);
+            setCopied(false);
+            try {
+              const invite = await createClinicCabinetInvite(clinicId);
+              setLink({ url: `${window.location.origin}/cabinet/join/${invite.token}`, expiresAt: invite.expiresAt });
+            } catch {
+              setError("Не удалось создать ссылку. Обновите страницу и попробуйте снова.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {link ? "Новая ссылка" : "Создать ссылку для клиники"}
+        </button>
+      </div>
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+      {link ? (
+        <div className="ws-group">
+          <p className="text-sm leading-relaxed text-ink">
+            Отправьте ссылку клинике (WhatsApp, Telegram). Действует до <strong>{new Date(link.expiresAt).toLocaleString("ru-RU", { dateStyle: "medium", timeStyle: "short" })}</strong> и только один раз.
+            После входа клиника сама подключит Telegram в своём кабинете.
+          </p>
+          <input aria-label="Ссылка для клиники" className="field" readOnly value={link.url} onFocus={(e) => e.target.select()} />
+          <button
+            type="button"
+            className="ws-pill"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link.url);
+                setCopied(true);
+              } catch {
+                setCopied(false);
+              }
+            }}
+          >
+            {copied ? "Ссылка скопирована" : "Скопировать ссылку"}
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

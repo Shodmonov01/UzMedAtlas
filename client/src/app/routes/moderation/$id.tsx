@@ -12,7 +12,7 @@ import {
 import { CITY_LABELS } from "@/shared/api/client";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { StatusBadge } from "@/shared/ui/StatusBadge";
-import { TelegramPanel } from "@/widgets/telegram/TelegramPanel";
+import { CabinetAccessPanel, TelegramPanel } from "@/widgets/telegram/TelegramPanel";
 import { ClinicPreview } from "@/widgets/clinic-form/ClinicPreview";
 import { BackMark, PageHead, WsIcon, WsLoading, WsNote, WsToast } from "@/widgets/workspace/Workspace";
 import axios from "axios";
@@ -303,6 +303,7 @@ function ModerationDetailPage() {
             )}
           </section>
 
+          <CabinetAccessPanel clinicId={id} />
           <TelegramPanel clinicId={id} />
         </aside>
       </div>

@@ -5,6 +5,7 @@ import { Footer } from "@/widgets/footer/Footer";
 import { HealthCheckerProvider } from "@/widgets/health-checker/HealthCheckerContext";
 import { LanguageProvider, useLang } from "@/shared/i18n/lang";
 import { WorkspaceShell } from "@/widgets/workspace/Workspace";
+import { CabinetShell } from "@/widgets/cabinet/CabinetShell";
 import { LoadingBar } from "@/shared/ui/LoadingBar";
 import { Suspense, lazy } from "react";
 
@@ -56,7 +57,7 @@ function RootShell() {
   const { lang } = useLang();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isWorkspace = pathname.startsWith("/cabinet") || pathname.startsWith("/moderation");
-  const isSignIn = pathname === "/cabinet/login" || pathname === "/moderation/login";
+  const isSignIn = pathname === "/cabinet/login" || pathname === "/moderation/login" || pathname.startsWith("/cabinet/join/");
   const isHome = pathname === "/";
   // Clinic and branch pages lay out their own width (full-width bars, the site's gutters); so do the saved clinics and
   // the comparison, whose bar at the bottom would sit under the checker bubble.
@@ -65,16 +66,29 @@ function RootShell() {
   // The cabinet and the moderation desk have their own frame (a sidebar instead of the site header and footer);
   // their sign-in pages fill the screen on their own.
   if (isWorkspace) {
-    return (
+    const workspace = (
       <HealthCheckerProvider>
         {isSignIn ? (
           <Outlet key={lang} />
-        ) : (
-          <WorkspaceShell kind={pathname.startsWith("/moderation") ? "moderation" : "cabinet"}>
+        ) : pathname.startsWith("/moderation") ? (
+          <WorkspaceShell kind="moderation">
             <Outlet key={lang} />
           </WorkspaceShell>
+        ) : (
+          <CabinetShell>
+            <Outlet key={lang} />
+          </CabinetShell>
         )}
       </HealthCheckerProvider>
+    );
+    // The clinic cabinet keeps a language of its own (Uzbek until the clinic picks another): switching it there never
+    // changes the public site's language, and the site's switch never changes the cabinet's.
+    return pathname.startsWith("/cabinet") ? (
+      <LanguageProvider storageKey="uma_cabinet_lang" fallback="uz">
+        {workspace}
+      </LanguageProvider>
+    ) : (
+      workspace
     );
   }
 

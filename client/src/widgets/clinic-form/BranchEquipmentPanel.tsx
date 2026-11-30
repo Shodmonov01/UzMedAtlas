@@ -1,12 +1,9 @@
 import { useState } from "react";
+import { FirstAidKit, PencilSimple, Trash } from "@phosphor-icons/react";
 import type { CabinetEquipment } from "@/shared/api/cabinet";
-import {
-  addBranchEquipment,
-  deleteBranchEquipment,
-  updateBranchEquipment,
-  uploadCabinetFile,
-} from "@/shared/api/cabinet";
-import { Field } from "./FormField";
+import { addBranchEquipment, deleteBranchEquipment, updateBranchEquipment, uploadCabinetFile } from "@/shared/api/cabinet";
+import { useLang } from "@/shared/i18n/lang";
+import { AddPanel, F } from "./EditorUi";
 
 type Props = {
   clinicId: string;
@@ -16,218 +13,159 @@ type Props = {
   onChanged: () => Promise<void>;
 };
 
+/** The fields of a piece of equipment, empty for a new one or filled from `item`. */
+function EquipmentFields({ item }: { item?: CabinetEquipment }) {
+  const { t } = useLang();
+  return (
+    <div className="ce-grid">
+      <F label={t({ uz: "Nomi *", ru: "Название *", en: "Name *" })} lang="ru">
+        <input name="nameRu" required className="field" defaultValue={item?.nameRu} placeholder="МРТ 3 Тесла" />
+      </F>
+      <F label={t({ uz: "Nomi", ru: "Название", en: "Name" })} lang="en">
+        <input name="nameEn" className="field" defaultValue={item?.nameEn} placeholder="3T MRI" />
+      </F>
+      <F label={t({ uz: "Ishlab chiqaruvchi", ru: "Производитель", en: "Manufacturer" })}>
+        <input name="manufacturer" className="field" defaultValue={item?.manufacturer || ""} placeholder="Siemens, GE, Philips…" />
+      </F>
+      <F label={t({ uz: "Rasmi", ru: "Фото", en: "Photo" })} hint={item?.photoUrl ? t({ uz: "Yangisini tanlasangiz almashadi", ru: "Новое фото заменит текущее", en: "A new file replaces the current photo" }) : undefined}>
+        <input name="file" type="file" accept="image/*" className="field" />
+      </F>
+      <F label={t({ uz: "Nima uchun ishlatiladi", ru: "Для чего используется", en: "What it is used for" })} lang="ru" wide>
+        <textarea name="descriptionRu" rows={2} className="field" defaultValue={item?.descriptionRu || ""} />
+      </F>
+      <F label={t({ uz: "Nima uchun ishlatiladi", ru: "Для чего используется", en: "What it is used for" })} lang="en" wide>
+        <textarea name="descriptionEn" rows={2} className="field" defaultValue={item?.descriptionEn || ""} />
+      </F>
+    </div>
+  );
+}
+
+async function read(form: HTMLFormElement, current: string | null) {
+  const fd = new FormData(form);
+  const file = (form.elements.namedItem("file") as HTMLInputElement)?.files?.[0];
+  const nameRu = String(fd.get("nameRu") || "").trim();
+  return {
+    nameRu,
+    nameEn: String(fd.get("nameEn") || "").trim() || nameRu,
+    manufacturer: String(fd.get("manufacturer") || ""),
+    descriptionRu: String(fd.get("descriptionRu") || ""),
+    descriptionEn: String(fd.get("descriptionEn") || ""),
+    photoUrl: file ? await uploadCabinetFile(file) : current,
+  };
+}
+
+/** Machines at this branch: a list with edit and delete, and "Add equipment". */
 export function BranchEquipmentPanel({ clinicId, branchId, equipment, locked, onChanged }: Props) {
+  const { t } = useLang();
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   return (
-    <div className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6">
-      <h2 className="text-xl font-extrabold">Branch equipment</h2>
-      <p className="text-sm text-muted">Machines and equipment available at this branch.</p>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-
-      <ul className="space-y-3">
-        {equipment.map((item) => (
-          <li key={item.id} className="rounded-xl border border-line p-3">
-            {editingId === item.id && !locked ? (
-              <form
-                className="space-y-3"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  setError(null);
-                  const fd = new FormData(e.currentTarget);
-                  try {
-                    await updateBranchEquipment(clinicId, branchId, item.id, {
-                      nameRu: String(fd.get("nameRu")),
-                      nameEn: String(fd.get("nameEn")),
-                      manufacturer: String(fd.get("manufacturer") || ""),
-                      descriptionRu: String(fd.get("descriptionRu") || ""),
-                      descriptionEn: String(fd.get("descriptionEn") || ""),
-                      photoUrl: String(fd.get("photoUrl") || "") || null,
-                    });
-                    setEditingId(null);
-                    await onChanged();
-                  } catch {
-                    setError("Could not update the equipment");
-                  }
-                }}
-              >
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Name (RU) *">
-                    <input name="nameRu" required className="field" defaultValue={item.nameRu} />
-                  </Field>
-                  <Field label="Name (EN) *">
-                    <input name="nameEn" required className="field" defaultValue={item.nameEn} />
-                  </Field>
-                  <Field label="Manufacturer" wide>
-                    <input
-                      name="manufacturer"
-                      className="field"
-                      defaultValue={item.manufacturer || ""}
-                      placeholder="Siemens, GE, Philips…"
-                    />
-                  </Field>
-                  <Field label="Description (RU)" wide>
-                    <textarea
-                      name="descriptionRu"
-                      rows={2}
-                      className="field"
-                      defaultValue={item.descriptionRu || ""}
-                    />
-                  </Field>
-                  <Field label="Description (EN)" wide>
-                    <textarea
-                      name="descriptionEn"
-                      rows={2}
-                      className="field"
-                      defaultValue={item.descriptionEn || ""}
-                    />
-                  </Field>
-                  <Field label="Photo (link)" wide>
-                    <input
-                      name="photoUrl"
-                      className="field"
-                      defaultValue={item.photoUrl || ""}
-                      placeholder="https://…"
-                    />
-                  </Field>
-                </div>
-                <div className="flex gap-2">
-                  <button type="submit" className="btn btn-primary text-sm">
-                    Save
-                  </button>
-                  <button type="button" className="btn btn-ghost text-sm" onClick={() => setEditingId(null)}>
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 gap-3">
-                  {item.photoUrl ? (
-                    <img
-                      src={item.photoUrl}
-                      alt=""
-                      className="h-14 w-14 shrink-0 rounded-xl object-cover"
-                    />
-                  ) : (
-                    <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-sand text-xs font-bold text-muted">
-                      —
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="font-bold">{item.nameRu || item.nameEn}</p>
-                    {(item.descriptionRu || item.descriptionEn) && (
-                      <p className="mt-1 line-clamp-2 text-sm text-muted">
-                        {item.descriptionRu || item.descriptionEn}
-                      </p>
-                    )}
+    <div className="ce-form">
+      <p className="ce-lead">{t({ uz: "Shu filialdagi apparatlar: MRT, KT, UTT va boshqalar.", ru: "Аппараты этого филиала: МРТ, КТ, УЗИ и другие.", en: "Machines at this branch: MRI, CT, ultrasound and more." })}</p>
+      {error ? <p className="ce-error">{error}</p> : null}
+      {equipment.length ? (
+        <ul className="ce-items">
+          {equipment.map((item) =>
+            editingId === item.id && !locked ? (
+              <li key={item.id} className="is-editing">
+                <form
+                  className="ce-form"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setError(null);
+                    setBusy(true);
+                    try {
+                      await updateBranchEquipment(clinicId, branchId, item.id, await read(e.currentTarget, item.photoUrl || null));
+                      setEditingId(null);
+                      await onChanged();
+                    } catch {
+                      setError(t({ uz: "Saqlab boʻlmadi", ru: "Не удалось сохранить", en: "Could not save" }));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  <EquipmentFields item={item} />
+                  <div className="ce-form-foot">
+                    <button type="button" className="cab-btn" onClick={() => setEditingId(null)}>
+                      {t({ uz: "Bekor qilish", ru: "Отмена", en: "Cancel" })}
+                    </button>
+                    <button type="submit" className="cab-btn is-ink" disabled={busy}>
+                      {t({ uz: "Saqlash", ru: "Сохранить", en: "Save" })}
+                    </button>
                   </div>
-                </div>
+                </form>
+              </li>
+            ) : (
+              <li key={item.id}>
+                {item.photoUrl ? <img src={item.photoUrl} alt="" /> : <span className="ce-initial"><FirstAidKit size={18} /></span>}
+                <span className="min-w-0">
+                  <strong>{item.nameRu || item.nameEn}</strong>
+                  <small>{[item.manufacturer, item.descriptionRu || item.descriptionEn].filter(Boolean).join(" · ")}</small>
+                </span>
                 {!locked ? (
-                  <div className="flex shrink-0 gap-2">
-                    <button
-                      type="button"
-                      className="text-sm font-bold text-primary"
-                      onClick={() => setEditingId(item.id)}
-                    >
-                      Edit
+                  <span className="ce-item-actions">
+                    <button type="button" className="ce-icon-btn" aria-label={t({ uz: "Tahrirlash", ru: "Изменить", en: "Edit" })} onClick={() => setEditingId(item.id)}>
+                      <PencilSimple size={17} />
                     </button>
                     <button
                       type="button"
-                      className="text-sm font-bold text-danger"
+                      className="ce-icon-btn is-danger"
+                      aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })}
                       onClick={async () => {
+                        if (!window.confirm(t({ uz: "Jihozni oʻchirasizmi?", ru: "Удалить оборудование?", en: "Delete this equipment?" }))) return;
                         setError(null);
                         try {
                           await deleteBranchEquipment(clinicId, branchId, item.id);
                           await onChanged();
                         } catch {
-                          setError("Could not delete");
+                          setError(t({ uz: "Oʻchirib boʻlmadi", ru: "Не удалось удалить", en: "Could not delete" }));
                         }
                       }}
                     >
-                      Delete
+                      <Trash size={17} />
                     </button>
-                  </div>
+                  </span>
                 ) : null}
-              </div>
-            )}
-          </li>
-        ))}
-        {!equipment.length ? <li className="text-sm text-muted">No equipment added yet</li> : null}
-      </ul>
-
+              </li>
+            ),
+          )}
+        </ul>
+      ) : (
+        <p className="ce-empty">{t({ uz: "Hali jihoz qoʻshilmagan", ru: "Оборудование пока не добавлено", en: "No equipment yet" })}</p>
+      )}
       {!locked ? (
-        <form
-          className="space-y-3 border-t border-line pt-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setError(null);
-            const form = e.currentTarget;
-            const fd = new FormData(form);
-            const file = (form.elements.namedItem("file") as HTMLInputElement)?.files?.[0];
-            try {
-              setUploading(true);
-              let photoUrl: string | null = String(fd.get("photoUrl") || "") || null;
-              if (file) {
-                photoUrl = await uploadCabinetFile(file);
+        <AddPanel label={t({ uz: "Jihoz qoʻshish", ru: "Добавить оборудование", en: "Add equipment" })} open={adding} onOpen={() => setAdding(true)} onClose={() => setAdding(false)}>
+          <form
+            className="ce-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError(null);
+              setBusy(true);
+              const form = e.currentTarget;
+              try {
+                await addBranchEquipment(clinicId, branchId, await read(form, null));
+                form.reset();
+                setAdding(false);
+                await onChanged();
+              } catch {
+                setError(t({ uz: "Qoʻshib boʻlmadi", ru: "Не удалось добавить", en: "Could not add" }));
+              } finally {
+                setBusy(false);
               }
-              await addBranchEquipment(clinicId, branchId, {
-                nameRu: String(fd.get("nameRu")),
-                nameEn: String(fd.get("nameEn")),
-                manufacturer: String(fd.get("manufacturer") || ""),
-                descriptionRu: String(fd.get("descriptionRu") || ""),
-                descriptionEn: String(fd.get("descriptionEn") || ""),
-                photoUrl,
-              });
-              form.reset();
-              await onChanged();
-            } catch {
-              setError("Could not add the equipment");
-            } finally {
-              setUploading(false);
-            }
-          }}
-        >
-          <div>
-            <h3 className="font-extrabold">Add equipment</h3>
-            <p className="mt-1 text-sm text-muted">Fields with an asterisk are required.</p>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Name (RU) *">
-              <input name="nameRu" required className="field" placeholder="e.g. МРТ 3 Тесла" />
-            </Field>
-            <Field label="Name (EN) *">
-              <input name="nameEn" required className="field" placeholder="For example, 3T MRI" />
-            </Field>
-            <Field label="Manufacturer" wide>
-              <input name="manufacturer" className="field" placeholder="Siemens, GE, Philips…" />
-            </Field>
-            <Field label="Description (RU)" wide>
-              <textarea
-                name="descriptionRu"
-                rows={2}
-                className="field"
-                placeholder="What it is used for"
-              />
-            </Field>
-            <Field label="Description (EN)" wide>
-              <textarea
-                name="descriptionEn"
-                rows={2}
-                className="field"
-                placeholder="What it is used for"
-              />
-            </Field>
-            <Field label="Equipment photo" wide>
-              <input name="file" type="file" accept="image/*" className="field" />
-            </Field>
-          </div>
-          <button type="submit" className="btn btn-primary text-sm" disabled={uploading}>
-            {uploading ? "Uploading…" : "Add equipment"}
-          </button>
-        </form>
+            }}
+          >
+            <EquipmentFields />
+            <div className="ce-form-foot">
+              <button type="submit" className="cab-btn is-ink" disabled={busy}>
+                {busy ? t({ uz: "Yuklanmoqda…", ru: "Загружаем…", en: "Uploading…" }) : t({ uz: "Qoʻshish", ru: "Добавить", en: "Add" })}
+              </button>
+            </div>
+          </form>
+        </AddPanel>
       ) : null}
     </div>
   );

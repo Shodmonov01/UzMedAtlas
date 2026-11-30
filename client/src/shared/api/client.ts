@@ -129,6 +129,8 @@ export type LeadPayload = {
   phone: string;
   email?: string | null;
   contactMethod: "whatsapp" | "telegram" | "phone" | "email";
+  telegramUsername?: string | null;
+  telegramPhone?: string | null;
   arrivalType?: "exact" | "approximate" | "undecided";
   arrivalDate?: string | null;
   medicalNeed?: string | null;

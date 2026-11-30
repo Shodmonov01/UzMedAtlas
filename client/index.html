@@ -14,6 +14,9 @@
     <meta name="google" content="notranslate" />
     <!-- Yandex.Metrika counter -->
     <script type="text/javascript">
+      // Not on the clinic cabinet and the moderation desk: their pages show patients' names, phones and complaints,
+      // which Webvisor would record. (Nothing links there from the public pages, so each opens as a fresh page.)
+      if (!/^\/(cabinet|moderation)(\/|$)/.test(location.pathname)) {
         (function(m,e,t,r,i,k,a){
             m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
             m[i].l=1*new Date();
@@ -22,6 +25,7 @@
         })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114771893', 'ym');
 
         ym(114771893, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+      }
     </script>
     <!-- /Yandex.Metrika counter -->
     <!-- The server replaces everything between these markers with the page's own SEO tags (server/src/lib/seo.ts). -->

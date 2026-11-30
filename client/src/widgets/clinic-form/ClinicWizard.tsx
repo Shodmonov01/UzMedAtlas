@@ -1,6 +1,33 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImageSquare, UploadSimple } from "@phosphor-icons/react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Buildings,
+  CaretDown,
+  Certificate,
+  ChatCircleText,
+  CheckCircle,
+  Circle,
+  Eye,
+  FirstAidKit,
+  Image as ImageIcon,
+  InstagramLogo,
+  MagnifyingGlass,
+  Phone,
+  Plus,
+  Sparkle,
+  Star,
+  Stethoscope,
+  TelegramLogo,
+  Trash,
+  UploadSimple,
+  UserCircle,
+  UsersThree,
+  WhatsappLogo,
+  YoutubeLogo,
+  ArrowsClockwise,
+} from "@phosphor-icons/react";
 import type { Specialty } from "@/shared/api/client";
 import {
   addClinicCertificate,
@@ -17,8 +44,6 @@ import {
   setClinicMainPhoto,
   updateCabinetClinic,
   uploadCabinetFile,
-  STATUS_LABELS,
-  WIZARD_SECTIONS,
   type CabinetClinic,
   type AchievementItem,
   type ClinicFormPayload,
@@ -26,39 +51,63 @@ import {
   type SocialItem,
   type WizardSectionId,
 } from "@/shared/api/cabinet";
+import { localText, useLang, type Text } from "@/shared/i18n/lang";
 import { ClinicPreview } from "./ClinicPreview";
+import { AddPanel, F, PhotoPicker } from "./EditorUi";
 import { CITY_OPTIONS, displayCity, normalizeCity } from "@/shared/lib/cities";
 import { BranchMap } from "@/shared/ui/BranchMap";
 import { AddressMapSearchButton } from "@/shared/ui/AddressMapSearchButton";
 import { BriefUpload } from "./BriefUpload";
-import { Field, FormGroup } from "./FormField";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
-import { WsIcon, WsToast } from "@/widgets/workspace/Workspace";
+import { WsToast } from "@/widgets/workspace/Workspace";
 
-/** Steps that end in their own save buttons; the others get a back / next pager. */
-const FORM_SECTIONS = new Set<string>(["basic", "about", "directions", "leadership", "contacts", "extra"]);
-
-const LANGS = ["ru", "en", "uz", "kz", "tr", "ar"];
-const PHOTO_CATS = [
-  { value: "facade", label: "Facade" },
-  { value: "reception", label: "Reception" },
-  { value: "hall", label: "Lobby" },
-  { value: "waiting", label: "Waiting area" },
-  { value: "rooms", label: "Rooms" },
-  { value: "or", label: "Operating room" },
-  { value: "equipment", label: "Equipment" },
-  { value: "staff", label: "Medical team" },
-  { value: "leadership", label: "Leadership" },
-  { value: "patients", label: "Patients / process" },
-  { value: "team", label: "Staff" },
-  { value: "other", label: "Other" },
+/** The editor's sections, in the order a clinic fills them. Branches have their own tab in the cabinet. */
+type Section = "basic" | "about" | "directions" | "leadership" | "doctors" | "equipment" | "contacts" | "photos" | "extra" | "preview";
+const SECTIONS: { id: Section; icon: ReactNode; title: Text; hint: Text }[] = [
+  { id: "basic", icon: <Buildings size={20} />, title: { uz: "Asosiy maʼlumot", ru: "Основное", en: "Basics" }, hint: { uz: "Nomi, logotipi va shahri", ru: "Название, логотип и город", en: "Name, logo and city" } },
+  { id: "about", icon: <ChatCircleText size={20} />, title: { uz: "Klinika haqida", ru: "О клинике", en: "About" }, hint: { uz: "Tavsif, tarix va yutuqlar", ru: "Описание, история и достижения", en: "Description, history and awards" } },
+  { id: "directions", icon: <Stethoscope size={20} />, title: { uz: "Yoʻnalishlar", ru: "Направления", en: "Specialties" }, hint: { uz: "Qaysi kasalliklarni davolaysiz", ru: "Что вы лечите", en: "What you treat" } },
+  { id: "leadership", icon: <UserCircle size={20} />, title: { uz: "Rahbariyat", ru: "Руководство", en: "Leadership" }, hint: { uz: "Bosh shifokor va koordinator", ru: "Главврач и координатор", en: "Chief physician and coordinator" } },
+  { id: "doctors", icon: <UsersThree size={20} />, title: { uz: "Shifokorlar", ru: "Врачи", en: "Doctors" }, hint: { uz: "Jamoangiz", ru: "Ваша команда", en: "Your team" } },
+  { id: "equipment", icon: <Certificate size={20} />, title: { uz: "Jihozlar va sertifikatlar", ru: "Оборудование и сертификаты", en: "Equipment and certificates" }, hint: { uz: "Apparatlar, usullar, litsenziyalar", ru: "Аппараты, методы, лицензии", en: "Machines, methods, licences" } },
+  { id: "contacts", icon: <Phone size={20} />, title: { uz: "Aloqa", ru: "Контакты", en: "Contacts" }, hint: { uz: "Manzil, telefon, messenjerlar", ru: "Адрес, телефон, мессенджеры", en: "Address, phone, messengers" } },
+  { id: "photos", icon: <ImageIcon size={20} />, title: { uz: "Rasmlar", ru: "Фото", en: "Photos" }, hint: { uz: "Bino, xonalar, jihozlar", ru: "Здание, кабинеты, техника", en: "Building, rooms, equipment" } },
+  { id: "extra", icon: <Sparkle size={20} />, title: { uz: "Qoʻshimcha", ru: "Дополнительно", en: "Extra" }, hint: { uz: "Nega sizni tanlashadi", ru: "Почему выбирают вас", en: "Why patients choose you" } },
 ];
-const DOCTOR_CATEGORIES = [
-  { value: "", label: "No category" },
-  { value: "highest", label: "Highest" },
-  { value: "first", label: "First" },
-  { value: "second", label: "Second" },
-  { value: "other", label: "Other" },
+
+/** Sections with texts in Russian and English: they get the switch between the two. */
+const BILINGUAL = new Set<Section>(["basic", "about", "leadership", "contacts", "extra", "doctors", "equipment"]);
+
+const LANG_NAMES: { code: string; name: string }[] = [
+  { code: "ru", name: "Русский" },
+  { code: "uz", name: "Oʻzbekcha" },
+  { code: "en", name: "English" },
+  { code: "kz", name: "Қазақша" },
+  { code: "tr", name: "Türkçe" },
+  { code: "ar", name: "العربية" },
+];
+
+const PHOTO_CATS: { value: string; label: Text }[] = [
+  { value: "facade", label: { uz: "Bino tashqarisi", ru: "Фасад", en: "Facade" } },
+  { value: "reception", label: { uz: "Qabulxona", ru: "Ресепшн", en: "Reception" } },
+  { value: "hall", label: { uz: "Zal", ru: "Холл", en: "Lobby" } },
+  { value: "waiting", label: { uz: "Kutish zali", ru: "Зона ожидания", en: "Waiting area" } },
+  { value: "rooms", label: { uz: "Palatalar", ru: "Палаты", en: "Rooms" } },
+  { value: "or", label: { uz: "Operatsiya xonasi", ru: "Операционная", en: "Operating room" } },
+  { value: "equipment", label: { uz: "Jihozlar", ru: "Оборудование", en: "Equipment" } },
+  { value: "staff", label: { uz: "Tibbiy jamoa", ru: "Медицинская команда", en: "Medical team" } },
+  { value: "leadership", label: { uz: "Rahbariyat", ru: "Руководство", en: "Leadership" } },
+  { value: "patients", label: { uz: "Bemorlar bilan ish", ru: "Работа с пациентами", en: "Patients / process" } },
+  { value: "team", label: { uz: "Xodimlar", ru: "Персонал", en: "Staff" } },
+  { value: "other", label: { uz: "Boshqa", ru: "Другое", en: "Other" } },
+];
+
+const DOCTOR_CATEGORIES: { value: string; label: Text }[] = [
+  { value: "", label: { uz: "Toifasiz", ru: "Без категории", en: "No category" } },
+  { value: "highest", label: { uz: "Oliy toifa", ru: "Высшая", en: "Highest" } },
+  { value: "first", label: { uz: "Birinchi toifa", ru: "Первая", en: "First" } },
+  { value: "second", label: { uz: "Ikkinchi toifa", ru: "Вторая", en: "Second" } },
+  { value: "other", label: { uz: "Boshqa", ru: "Другая", en: "Other" } },
 ];
 
 type Props = {
@@ -69,61 +118,51 @@ type Props = {
   initialSection?: WizardSectionId;
 };
 
-function photoCategoryLabel(value: string) {
-  return PHOTO_CATS.find((cat) => cat.value === value)?.label || value;
-}
-
-function FormActions({
-  locked,
-  saving,
-  onContinue,
-  savedAt,
-  children,
-}: {
-  locked?: boolean;
-  saving: boolean;
-  onContinue?: () => void;
-  /** When the draft was last saved on its own while typing. */
-  savedAt?: Date | null;
-  /** Extra buttons after the save buttons (an upload, say). */
-  children?: React.ReactNode;
-}) {
-  if (locked) return null;
-  return (
-    <div className="wz-actions">
-      <button className="btn btn-primary" type="submit" disabled={saving} name="intent" value="save">
-        {saving ? "Saving…" : "Save"}
-      </button>
-      {onContinue ? (
-        <button className="btn btn-ghost" type="submit" disabled={saving} name="intent" value="continue" onClick={onContinue}>
-          <span className="sm:hidden">Next</span>
-          <span className="hidden sm:inline">Save and continue</span>
-          <ArrowIcon size={15} />
-        </button>
-      ) : null}
-      {children}
-      <span className="wz-actions-note">
-        {savedAt
-          ? `Draft saved at ${savedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
-          : "The draft saves itself as you type"}
-      </span>
-    </div>
-  );
+/** Whether a section has what a patient needs to see (a tick in the list of sections). */
+function sectionDone(id: Section, c: CabinetClinic, specialtyCount: number) {
+  switch (id) {
+    case "basic":
+      return Boolean(c.nameRu && c.city && c.logoUrl);
+    case "about":
+      return Boolean(c.descriptionRu?.trim());
+    case "directions":
+      return specialtyCount > 0;
+    case "leadership":
+      return Boolean(c.chiefDoctorName?.trim());
+    case "doctors":
+      return (c.doctors?.length ?? 0) > 0;
+    case "equipment":
+      return (c.equipment?.length ?? 0) + (c.technologies?.length ?? 0) + (c.certificates?.length ?? 0) > 0;
+    case "contacts":
+      return Boolean(c.addressRu?.trim() && c.phone?.trim() && c.email?.trim());
+    case "photos":
+      return (c.photos?.length ?? 0) > 0;
+    case "extra":
+      return Boolean(c.whyChooseRu?.trim() || c.popularServicesRu?.trim());
+    default:
+      return false;
+  }
 }
 
 export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSection }: Props) {
+  const { t, lang } = useLang();
   const editorRoot = useRef<HTMLDivElement>(null);
   const qc = useQueryClient();
-  const [section, setSection] = useState<WizardSectionId>(initialSection || "basic");
+  const firstSection = SECTIONS.some((s) => s.id === initialSection) ? (initialSection as Section) : "basic";
+  const [section, setSection] = useState<Section>(firstSection);
+  // The language of the texts being edited: clinics write in Russian and English (Uzbek is translated for them).
+  const [clang, setClang] = useState<"ru" | "en">("ru");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [logoUrl, setLogoUrl] = useState(clinic.logoUrl || "");
-  const [logoBusy, setLogoBusy] = useState(false);
   useEffect(() => setLogoUrl(clinic.logoUrl || ""), [clinic.logoUrl]);
+  const [founderPhoto, setFounderPhoto] = useState(clinic.founderPhotoUrl || "");
+  const [chiefPhoto, setChiefPhoto] = useState(clinic.chiefDoctorPhotoUrl || "");
   const [draftSavedAt, setDraftSavedAt] = useState<Date | null>(null);
   const [languages, setLanguages] = useState(clinic.languages?.length ? clinic.languages : ["ru", "en"]);
   const [specialtyIds, setSpecialtyIds] = useState(clinic.specialtyIds || []);
+  const [specialtyQuery, setSpecialtyQuery] = useState("");
   const [addedSpecialties, setAddedSpecialties] = useState<Specialty[]>(
     (clinic.specialties || []).filter((item) => !specialties.some((listed) => listed.id === item.id)),
   );
@@ -132,24 +171,31 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
   const [achievements, setAchievements] = useState<AchievementItem[]>(clinic.achievements || []);
   const [socials, setSocials] = useState<SocialItem[]>(clinic.socials || []);
   const [clinicAddressRu, setClinicAddressRu] = useState(clinic.addressRu || "");
-  const [clinicCoords, setClinicCoords] = useState<{ lat: number | null; lng: number | null }>({
-    lat: clinic.lat ?? null,
-    lng: clinic.lng ?? null,
-  });
+  const [clinicCoords, setClinicCoords] = useState<{ lat: number | null; lng: number | null }>({ lat: clinic.lat ?? null, lng: clinic.lng ?? null });
+  const [openAdd, setOpenAdd] = useState<string | null>(null);
+  const [photoCat, setPhotoCat] = useState("facade");
+  const [photoBusy, setPhotoBusy] = useState(false);
   const continueAfterSave = useRef(false);
   const quietSave = useRef(false);
   const skipSpecialtyAutosave = useRef(true);
   const draftTimer = useRef<number | null>(null);
 
+  const order = SECTIONS.map((s) => s.id);
+  const index = Math.max(0, order.indexOf(section));
+  const prev = SECTIONS[index - 1];
+  const next = SECTIONS[index + 1];
+
+  function pick(id: Section) {
+    setSection(id);
+    setMessage(null);
+    setError(null);
+    setOpenAdd(null);
+    const top = editorRoot.current;
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: "start" });
+  }
+
   function goNext() {
-    const ids = WIZARD_SECTIONS.map((s) => s.id);
-    const i = ids.indexOf(section);
-    if (i >= 0 && i < ids.length - 1) {
-      setSection(ids[i + 1]);
-      setError(null);
-      const wz = editorRoot.current?.querySelector(".wz");
-      if (wz && wz.getBoundingClientRect().top < 0) wz.scrollIntoView({ block: "start" });
-    }
+    if (next) pick(next.id);
   }
 
   const clearNotice = useCallback(() => {
@@ -166,7 +212,10 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
     try {
       await updateCabinetClinic(clinic.id, payload);
       if (quiet) setDraftSavedAt(new Date());
-      else setMessage("Saved");
+      else {
+        setDraftSavedAt(new Date());
+        setMessage(t({ uz: "Saqlandi", ru: "Сохранено", en: "Saved" }));
+      }
       await onSaved();
       if (continueAfterSave.current) {
         continueAfterSave.current = false;
@@ -174,15 +223,11 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
       }
     } catch {
       setMessage(null);
-      setError("Could not save");
+      setError(t({ uz: "Saqlab boʻlmadi. Maydonlarni tekshirib, qayta urinib koʻring.", ru: "Не удалось сохранить. Проверьте поля и попробуйте снова.", en: "Could not save. Check the fields and try again." }));
       continueAfterSave.current = false;
     } finally {
       setSaving(false);
     }
-  }
-
-  function markContinue() {
-    continueAfterSave.current = true;
   }
 
   function queueDraftAutosave(form: HTMLFormElement) {
@@ -195,22 +240,20 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
     }, 1200);
   }
 
-  // §5 autosave directions when specialty selection changes
+  // Specialties save themselves a moment after a tick changes.
   useEffect(() => {
     if (locked) return;
     if (skipSpecialtyAutosave.current) {
       skipSpecialtyAutosave.current = false;
       return;
     }
-    const same =
-      specialtyIds.length === (clinic.specialtyIds || []).length &&
-      specialtyIds.every((id) => (clinic.specialtyIds || []).includes(id));
+    const same = specialtyIds.length === (clinic.specialtyIds || []).length && specialtyIds.every((id) => (clinic.specialtyIds || []).includes(id));
     if (same) return;
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       quietSave.current = true;
       void save({ specialtyIds });
     }, 900);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [specialtyIds, locked]);
 
@@ -220,1466 +263,1196 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
     setSocials(clinic.socials || []);
   }, [clinic.id, clinic.updatedAt]);
 
-  useEffect(() => {
-    return () => {
-      if (draftTimer.current) window.clearTimeout(draftTimer.current);
-    };
+  useEffect(() => () => {
+    if (draftTimer.current) window.clearTimeout(draftTimer.current);
   }, []);
-
-  async function onUpload(file: File) {
-    return uploadCabinetFile(file);
-  }
 
   async function refresh() {
     await qc.invalidateQueries({ queryKey: ["cabinet-clinic", clinic.id] });
     await onSaved();
   }
 
-  const stepIndex = Math.max(0, WIZARD_SECTIONS.findIndex((s) => s.id === section));
-  const prevStep = WIZARD_SECTIONS[stepIndex - 1];
-  const nextStep = WIZARD_SECTIONS[stepIndex + 1];
-  const pickSection = (id: WizardSectionId) => {
-    setSection(id);
-    setMessage(null);
+  /** Runs an add / delete / reorder call with a message after it, or the error. */
+  async function act(run: () => Promise<unknown>, done?: Text) {
     setError(null);
-    const wz = editorRoot.current?.querySelector(".wz");
-    if (wz && wz.getBoundingClientRect().top < 0) wz.scrollIntoView({ block: "start" });
-  };
+    try {
+      await run();
+      await refresh();
+      if (done) setMessage(t(done));
+      return true;
+    } catch {
+      setError(t({ uz: "Bajarib boʻlmadi. Qayta urinib koʻring.", ru: "Не получилось. Попробуйте ещё раз.", en: "That did not work. Please try again." }));
+      return false;
+    }
+  }
+
+  const doneCount = SECTIONS.filter((s) => sectionDone(s.id, clinic, specialtyIds.length)).length;
+  const current = SECTIONS.find((s) => s.id === section);
+  const allSpecialties = [...specialties, ...addedSpecialties.filter((added) => !specialties.some((item) => item.id === added.id))];
+  const specialtyName = (item: Specialty) => localText(lang, item, "name") || item.nameEn || item.nameRu;
+  const shownSpecialties = specialtyQuery.trim()
+    ? allSpecialties.filter((item) => specialtyName(item).toLowerCase().includes(specialtyQuery.trim().toLowerCase()))
+    : allSpecialties;
+
+  /** The bar at the bottom of a form: whether it is saved, back, save, next. */
+  const saveBar = (onContinue = true) =>
+    locked ? null : (
+      <div className="wz-actions ce-bar">
+        <span className="ce-bar-note">
+          {saving ? (
+            t({ uz: "Saqlanmoqda…", ru: "Сохраняем…", en: "Saving…" })
+          ) : draftSavedAt ? (
+            <>
+              <CheckCircle size={17} weight="fill" />
+              {t({ uz: "Saqlandi", ru: "Сохранено", en: "Saved" })} {draftSavedAt.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
+            </>
+          ) : (
+            t({ uz: "Yozganingiz oʻzi saqlanadi", ru: "Всё сохраняется само", en: "Changes save themselves" })
+          )}
+        </span>
+        <button className="cab-btn" type="submit" disabled={saving}>
+          {t({ uz: "Saqlash", ru: "Сохранить", en: "Save" })}
+        </button>
+        {onContinue && next ? (
+          <button className="cab-btn is-ink" type="submit" disabled={saving} onClick={() => (continueAfterSave.current = true)}>
+            {t({ uz: "Keyingisi", ru: "Далее", en: "Next" })}
+            <ArrowIcon size={15} />
+          </button>
+        ) : null}
+      </div>
+    );
+
+  /** Back and next for the sections that save each change on their own. */
+  const pager = (
+    <div className="ce-pager">
+      {prev ? (
+        <button type="button" className="cab-btn" onClick={() => pick(prev.id)}>
+          <span className="inline-flex -scale-x-100">
+            <ArrowIcon size={15} />
+          </span>
+          {t(prev.title)}
+        </button>
+      ) : (
+        <span />
+      )}
+      {next ? (
+        <button type="button" className="cab-btn is-ink" onClick={() => pick(next.id)}>
+          {t(next.title)}
+          <ArrowIcon size={15} />
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const langSwitch = BILINGUAL.has(section) ? (
+    <div className="ce-clang">
+      <span>{t({ uz: "Matnlar tili", ru: "Язык текстов", en: "Text language" })}</span>
+      <div role="group">
+        {(["ru", "en"] as const).map((code) => (
+          <button key={code} type="button" className={clang === code ? "is-active" : undefined} aria-pressed={clang === code} onClick={() => setClang(code)}>
+            {code === "ru" ? t({ uz: "Ruscha", ru: "Русский", en: "Russian" }) : t({ uz: "Inglizcha", ru: "Английский", en: "English" })}
+          </button>
+        ))}
+      </div>
+      <small>
+        {t({
+          uz: "Oʻzbekcha tarjimani assotsiatsiya qiladi. Inglizchasi boʻsh qolsa, ruscha matn koʻrsatiladi.",
+          ru: "Узбекский перевод делает ассоциация. Если английский пуст, покажется русский текст.",
+          en: "The association adds the Uzbek translation. An empty English text shows the Russian one.",
+        })}
+      </small>
+    </div>
+  ) : null;
+
+  const text = (name: string, value: string | null | undefined, rows = 3, required = false) => (
+    <textarea name={name} rows={rows} required={required} className="field" defaultValue={value || ""} disabled={locked} />
+  );
+  const input = (name: string, value: string | number | null | undefined, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <input name={name} className="field" defaultValue={value ?? ""} disabled={locked} {...extra} />
+  );
+  const val = (fd: FormData, key: string) => String(fd.get(key) || "").trim();
+  const opt = (fd: FormData, key: string) => val(fd, key) || null;
 
   return (
-    <div ref={editorRoot} className="ws-stack">
+    <div ref={editorRoot} className="ce">
       <WsToast message={message} error={error} onDone={clearNotice} />
-      {!locked && <BriefUpload onApply={async fields => {
-        if (draftTimer.current) window.clearTimeout(draftTimer.current);
-        await updateCabinetClinic(clinic.id, fields);
-        if (fields.addressRu) setClinicAddressRu(fields.addressRu);
-        await onSaved();
-        editorRoot.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[name], textarea[name]").forEach(element => {
-          const value = fields[element.name];
-          if (value !== undefined) element.value = element.name === "city" ? displayCity(value) : value;
-        });
-        setMessage("Brief data applied");
-      }} />}
-      <div className="wz">
-      <nav className="wz-nav" aria-label="Profile steps">
-        <div className="wz-progress">
+
+      <nav className="ce-nav" aria-label={t({ uz: "Profil boʻlimlari", ru: "Разделы профиля", en: "Profile sections" })}>
+        <div className="ce-progress">
           <p>
-            Step <strong>{stepIndex + 1} of {WIZARD_SECTIONS.length}</strong>
+            {t({ uz: "Toʻldirildi", ru: "Заполнено", en: "Filled in" })} <strong>{doneCount} / {SECTIONS.length}</strong>
           </p>
-          <div className="wz-progress-bar">
-            <span style={{ width: `${((stepIndex + 1) / WIZARD_SECTIONS.length) * 100}%` }} />
-          </div>
+          <span>
+            <i style={{ width: `${(doneCount / SECTIONS.length) * 100}%` }} />
+          </span>
         </div>
-        <ol className="wz-steps">
-          {WIZARD_SECTIONS.map((item, i) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={`wz-step${section === item.id ? " is-active" : i < stepIndex ? " is-done" : ""}`}
-                aria-current={section === item.id ? "step" : undefined}
-                onClick={() => pickSection(item.id)}
-              >
-                <span>{String(i + 1).padStart(2, "0")}</span>
-                {item.label}
-              </button>
-            </li>
-          ))}
+        <ol>
+          {SECTIONS.map((item) => {
+            const done = sectionDone(item.id, clinic, specialtyIds.length);
+            return (
+              <li key={item.id}>
+                <button type="button" className={`ce-step${section === item.id ? " is-active" : ""}${done ? " is-done" : ""}`} aria-current={section === item.id ? "step" : undefined} onClick={() => pick(item.id)}>
+                  <span className="ce-step-icon">{item.icon}</span>
+                  <span className="ce-step-text">
+                    <strong>{t(item.title)}</strong>
+                    <small>{t(item.hint)}</small>
+                  </span>
+                  <span className="ce-step-mark" aria-label={done ? t({ uz: "toʻldirilgan", ru: "заполнено", en: "filled in" }) : undefined}>
+                    {done ? <CheckCircle size={20} weight="fill" /> : <Circle size={20} />}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
+        <button type="button" className={`ce-preview-btn${section === "preview" ? " is-active" : ""}`} onClick={() => pick("preview")}>
+          <Eye size={19} />
+          {t({ uz: "Saytda qanday koʻrinadi", ru: "Как выглядит на сайте", en: "How it looks on the site" })}
+        </button>
       </nav>
 
-      <div className="wz-body">
+      <div className="ce-panel" data-clang={clang}>
+        {section !== "preview" && current ? (
+          <header className="ce-panel-head">
+            <span className="ce-panel-icon">{current.icon}</span>
+            <div className="min-w-0">
+              <p className="ce-panel-step">
+                {t({ uz: "Boʻlim", ru: "Раздел", en: "Section" })} {index + 1} / {SECTIONS.length}
+              </p>
+              <h2>{t(current.title)}</h2>
+            </div>
+          </header>
+        ) : null}
+        {langSwitch}
 
         {section === "basic" ? (
-          <form
-            className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6"
-            onInput={(e) => queueDraftAutosave(e.currentTarget)}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const fd = new FormData(e.currentTarget);
-              await save({
-                nameRu: String(fd.get("nameRu")),
-                nameEn: String(fd.get("nameEn")),
-                shortName: String(fd.get("shortName") || "") || null,
-                foundedYear: fd.get("foundedYear") ? Number(fd.get("foundedYear")) : null,
-                slug: String(fd.get("slug") || "") || undefined,
-                city: normalizeCity(String(fd.get("city"))),
-                coverColor: String(fd.get("coverColor") || clinic.coverColor),
-                logoUrl: String(fd.get("logoUrl") || "") || null,
-                // keep required contacts/address from current clinic when patching basic
-                addressRu: clinic.addressRu,
-                addressEn: clinic.addressEn,
-                descriptionRu: clinic.descriptionRu,
-                descriptionEn: clinic.descriptionEn,
-                phone: clinic.phone,
-                email: clinic.email,
-              });
-            }}
-          >
-            <h2 className="text-xl font-extrabold">Basic information</h2>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Name (RU)">
-                <input name="nameRu" required className="field" defaultValue={clinic.nameRu} disabled={locked} />
-              </Field>
-              <Field label="Name (EN)">
-                <input name="nameEn" required className="field" defaultValue={clinic.nameEn} disabled={locked} />
-              </Field>
-              <Field label="Short name">
-                <input name="shortName" className="field" defaultValue={clinic.shortName || ""} disabled={locked} />
-              </Field>
-              <Field label="Year founded">
-                <input
-                  name="foundedYear"
-                  type="number"
-                  min={1800}
-                  max={2100}
-                  className="field"
-                  defaultValue={clinic.foundedYear ?? ""}
-                  disabled={locked}
+          <>
+            {!locked ? (
+              <details className="ce-helper">
+                <summary>
+                  <Sparkle size={18} weight="fill" />
+                  {t({ uz: "Taqdimotdan avtomatik toʻldirish", ru: "Заполнить из презентации", en: "Fill in from a presentation" })}
+                  <CaretDown size={16} className="ce-helper-caret" />
+                </summary>
+                <BriefUpload
+                  onApply={async (fields) => {
+                    if (draftTimer.current) window.clearTimeout(draftTimer.current);
+                    await updateCabinetClinic(clinic.id, fields);
+                    if (fields.addressRu) setClinicAddressRu(fields.addressRu);
+                    await onSaved();
+                    editorRoot.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[name], textarea[name]").forEach((element) => {
+                      const value = fields[element.name];
+                      if (value !== undefined) element.value = element.name === "city" ? displayCity(value) : value;
+                    });
+                    setMessage(t({ uz: "Maʼlumotlar qoʻyildi", ru: "Данные подставлены", en: "Data applied" }));
+                  }}
                 />
-              </Field>
-              <Field label="Page address" hint="uzmedguide.uz/clinics/… (Latin letters, digits and hyphens)">
-                <input name="slug" className="field" defaultValue={clinic.slug} disabled={locked} />
-              </Field>
-              <Field label="City">
-                <input name="city" list="clinic-city-options" required className="field" defaultValue={displayCity(clinic.city)} disabled={locked} />
-                <datalist id="clinic-city-options">{CITY_OPTIONS.map((city) => <option key={city.value} value={city.label} />)}</datalist>
-              </Field>
-              <Field label="Cover colour">
-                <input
-                  name="coverColor"
-                  type="color"
-                  className="field h-12"
-                  defaultValue={clinic.coverColor || "#1570ef"}
-                  disabled={locked}
-                />
-              </Field>
-              {/* The logo is picked as a file (PNG, JPG, WEBP or SVG) and saved at once; no link to type. */}
-              <div className="ws-field">
-                <span className="ws-field-label">Logo</span>
-                <div className="wz-logo">
-                  <span className="wz-logo-preview">
-                    {logoUrl ? <img src={logoUrl} alt="" /> : <ImageSquare size={28} weight="duotone" />}
-                  </span>
-                  {!locked ? (
-                    <div className="wz-logo-actions">
-                      <label className={`btn btn-ghost cursor-pointer${logoBusy ? " pointer-events-none opacity-60" : ""}`}>
-                        <UploadSimple size={17} weight="bold" />
-                        {logoBusy ? "Uploading…" : logoUrl ? "Choose another file" : "Choose a file"}
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                          className="hidden"
-                          disabled={logoBusy}
-                          onChange={async (e) => {
-                            const input = e.target;
-                            const file = input.files?.[0];
-                            if (!file) return;
-                            if (file.size > 2 * 1024 * 1024) {
-                              setError("Logo: 2 MB at most");
-                              input.value = "";
-                              return;
-                            }
-                            setLogoBusy(true);
-                            try {
-                              const url = await uploadCabinetFile(file, "logo");
-                              setLogoUrl(url);
-                              await save({ logoUrl: url });
-                            } catch {
-                              setError("Upload failed");
-                            } finally {
-                              setLogoBusy(false);
-                              input.value = "";
-                            }
-                          }}
-                        />
-                      </label>
-                      {logoUrl && !logoBusy ? (
-                        <button
-                          type="button"
-                          className="btn btn-ghost is-danger"
-                          onClick={async () => {
-                            setLogoUrl("");
-                            await save({ logoUrl: null });
-                          }}
-                        >
-                          Remove
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-                <span className="ws-field-hint">PNG, JPG, WEBP or SVG, up to 2 MB. It is saved as soon as you pick it.</span>
-                <input type="hidden" name="logoUrl" value={logoUrl} />
+              </details>
+            ) : null}
+            <form
+              className="ce-form"
+              onInvalidCapture={() => setClang("ru")}
+              onInput={(e) => queueDraftAutosave(e.currentTarget)}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const fd = new FormData(e.currentTarget);
+                const nameRu = val(fd, "nameRu");
+                await save({
+                  nameRu,
+                  nameEn: val(fd, "nameEn") || nameRu,
+                  shortName: opt(fd, "shortName"),
+                  foundedYear: fd.get("foundedYear") ? Number(fd.get("foundedYear")) : null,
+                  slug: val(fd, "slug") || undefined,
+                  city: normalizeCity(val(fd, "city")),
+                  coverColor: String(fd.get("coverColor") || clinic.coverColor),
+                  logoUrl: logoUrl || null,
+                  addressRu: clinic.addressRu,
+                  addressEn: clinic.addressEn,
+                  descriptionRu: clinic.descriptionRu,
+                  descriptionEn: clinic.descriptionEn,
+                  phone: clinic.phone,
+                  email: clinic.email,
+                });
+              }}
+            >
+              <div className="ce-grid">
+                <F label={t({ uz: "Klinika nomi", ru: "Название клиники", en: "Clinic name" })} lang="ru">
+                  {input("nameRu", clinic.nameRu, { required: true })}
+                </F>
+                <F label={t({ uz: "Klinika nomi", ru: "Название клиники", en: "Clinic name" })} lang="en">
+                  {input("nameEn", clinic.nameEn)}
+                </F>
+                <F label={t({ uz: "Qisqa nomi", ru: "Короткое название", en: "Short name" })} hint={t({ uz: "Masalan: «Shox»", ru: "Например: «Шох»", en: "e.g. “Shox”" })}>
+                  {input("shortName", clinic.shortName)}
+                </F>
+                <F label={t({ uz: "Shahar", ru: "Город", en: "City" })}>
+                  <input name="city" list="clinic-city-options" required className="field" defaultValue={displayCity(clinic.city)} disabled={locked} />
+                  <datalist id="clinic-city-options">
+                    {CITY_OPTIONS.map((city) => (
+                      <option key={city.value} value={city.label} />
+                    ))}
+                  </datalist>
+                </F>
+                <F label={t({ uz: "Tashkil topgan yili", ru: "Год основания", en: "Year founded" })}>
+                  {input("foundedYear", clinic.foundedYear, { type: "number", min: 1800, max: 2100, placeholder: "2010" })}
+                </F>
               </div>
-            </div>
-            {!locked ? <FormActions locked={locked} saving={saving} onContinue={markContinue} savedAt={draftSavedAt} /> : null}
-          </form>
+              <div className="ws-field">
+                <span className="ws-field-label">{t({ uz: "Logotip", ru: "Логотип", en: "Logo" })}</span>
+                <PhotoPicker
+                  value={logoUrl || null}
+                  disabled={locked}
+                  onChange={async (url) => {
+                    setLogoUrl(url || "");
+                    await save({ logoUrl: url });
+                  }}
+                />
+                <span className="ws-field-hint">{t({ uz: "PNG, JPG, WEBP yoki SVG, 2 MB gacha. Tanlashingiz bilan saqlanadi.", ru: "PNG, JPG, WEBP или SVG до 2 МБ. Сохраняется сразу.", en: "PNG, JPG, WEBP or SVG up to 2 MB. Saved at once." })}</span>
+              </div>
+              <details className="ce-more">
+                <summary>
+                  {t({ uz: "Qoʻshimcha sozlamalar", ru: "Дополнительные настройки", en: "More settings" })}
+                  <CaretDown size={16} />
+                </summary>
+                <div className="ce-grid">
+                  <F label={t({ uz: "Sahifa manzili", ru: "Адрес страницы", en: "Page address" })} hint={t({ uz: "uzmedguide.uz/clinics/… — lotin harflari, raqam va chiziqcha", ru: "uzmedguide.uz/clinics/… — латиница, цифры и дефис", en: "uzmedguide.uz/clinics/… — Latin letters, digits and hyphens" })}>
+                    {input("slug", clinic.slug)}
+                  </F>
+                  <F label={t({ uz: "Sahifa rangi", ru: "Цвет страницы", en: "Page colour" })}>
+                    <input name="coverColor" type="color" className="field ce-color" defaultValue={clinic.coverColor || "#1570ef"} disabled={locked} />
+                  </F>
+                </div>
+              </details>
+              {saveBar()}
+            </form>
+          </>
         ) : null}
 
         {section === "about" ? (
           <form
-            className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6"
+            className="ce-form"
+            // A required Russian text that is hidden behind the English switch: show the Russian texts.
+            onInvalidCapture={() => setClang("ru")}
             onInput={(e) => queueDraftAutosave(e.currentTarget)}
             onSubmit={async (e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
+              const descriptionRu = val(fd, "descriptionRu");
               await save({
-                descriptionRu: String(fd.get("descriptionRu")),
-                descriptionEn: String(fd.get("descriptionEn")),
-                historyRu: String(fd.get("historyRu") || "") || null,
-                historyEn: String(fd.get("historyEn") || "") || null,
-                missionRu: String(fd.get("missionRu") || "") || null,
-                missionEn: String(fd.get("missionEn") || "") || null,
-                advantagesRu: String(fd.get("advantagesRu") || "") || null,
-                advantagesEn: String(fd.get("advantagesEn") || "") || null,
-                founderName: String(fd.get("founderName") || "") || null,
-                founderRoleRu: String(fd.get("founderRoleRu") || "") || null,
-                founderRoleEn: String(fd.get("founderRoleEn") || "") || null,
-                founderBioRu: String(fd.get("founderBioRu") || "") || null,
-                founderBioEn: String(fd.get("founderBioEn") || "") || null,
-                founderPhotoUrl: String(fd.get("founderPhotoUrl") || "") || null,
+                descriptionRu,
+                descriptionEn: val(fd, "descriptionEn") || descriptionRu,
+                historyRu: opt(fd, "historyRu"),
+                historyEn: opt(fd, "historyEn"),
+                missionRu: opt(fd, "missionRu"),
+                missionEn: opt(fd, "missionEn"),
+                advantagesRu: opt(fd, "advantagesRu"),
+                advantagesEn: opt(fd, "advantagesEn"),
+                founderName: opt(fd, "founderName"),
+                founderRoleRu: opt(fd, "founderRoleRu"),
+                founderRoleEn: opt(fd, "founderRoleEn"),
+                founderBioRu: opt(fd, "founderBioRu"),
+                founderBioEn: opt(fd, "founderBioEn"),
+                founderPhotoUrl: founderPhoto || null,
                 achievements: achievements.filter((item) => item.titleRu.trim()),
               });
             }}
           >
-            <h2 className="text-xl font-extrabold">About the clinic</h2>
-            <Field label="Description (RU)">
-              <textarea name="descriptionRu" required rows={4} className="field" defaultValue={clinic.descriptionRu} disabled={locked} />
-            </Field>
-            <Field label="Description (EN)">
-              <textarea name="descriptionEn" required rows={4} className="field" defaultValue={clinic.descriptionEn} disabled={locked} />
-            </Field>
-            <Field label="History (RU)">
-              <textarea name="historyRu" rows={3} className="field" defaultValue={clinic.historyRu || ""} disabled={locked} />
-            </Field>
-            <Field label="History (EN)">
-              <textarea name="historyEn" rows={3} className="field" defaultValue={clinic.historyEn || ""} disabled={locked} />
-            </Field>
-            <Field label="Mission (RU)">
-              <textarea name="missionRu" rows={2} className="field" defaultValue={clinic.missionRu || ""} disabled={locked} />
-            </Field>
-            <Field label="Mission (EN)">
-              <textarea name="missionEn" rows={2} className="field" defaultValue={clinic.missionEn || ""} disabled={locked} />
-            </Field>
-            <Field label="Advantages (RU, one per line)">
-              <textarea name="advantagesRu" rows={3} className="field" defaultValue={clinic.advantagesRu || ""} disabled={locked} />
-            </Field>
-            <Field label="Advantages (EN)">
-              <textarea name="advantagesEn" rows={3} className="field" defaultValue={clinic.advantagesEn || ""} disabled={locked} />
-            </Field>
-            <h3 className="pt-2 text-lg font-extrabold">Founder</h3>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Full name">
-                <input name="founderName" className="field" defaultValue={clinic.founderName || ""} disabled={locked} />
-              </Field>
-              <Field label="Position (RU)">
-                <input name="founderRoleRu" className="field" defaultValue={clinic.founderRoleRu || ""} disabled={locked} />
-              </Field>
-              <Field label="Position (EN)">
-                <input name="founderRoleEn" className="field" defaultValue={clinic.founderRoleEn || ""} disabled={locked} />
-              </Field>
-              <Field label="Founder photo (link)" hint="Or upload a file with the button below">
-                <input name="founderPhotoUrl" className="field" defaultValue={clinic.founderPhotoUrl || ""} disabled={locked} />
-              </Field>
-            </div>
-            {!locked ? (
-              <label className="btn btn-ghost inline-flex cursor-pointer text-sm">
-                Upload founder photo
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      const url = await onUpload(file);
-                      const input = e.currentTarget.form?.elements.namedItem(
-                        "founderPhotoUrl",
-                      ) as HTMLInputElement | null;
-                      if (input) input.value = url;
-                      await save({ founderPhotoUrl: url });
-                    } catch {
-                      setError("Upload failed");
-                    }
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-            ) : null}
-            <Field label="Founder biography (RU)">
-              <textarea name="founderBioRu" rows={2} className="field" defaultValue={clinic.founderBioRu || ""} disabled={locked} />
-            </Field>
-            <Field label="Founder biography (EN)">
-              <textarea name="founderBioEn" rows={2} className="field" defaultValue={clinic.founderBioEn || ""} disabled={locked} />
-            </Field>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-bold">Achievements and advantages</h3>
-                {!locked ? <button type="button" className="btn btn-ghost text-sm" onClick={() => setAchievements((items) => [...items, { titleRu: "", descriptionRu: "", year: null }])}>Add achievement</button> : null}
+            <F label={t({ uz: "Klinika haqida qisqacha", ru: "Коротко о клинике", en: "About the clinic in short" })} hint={t({ uz: "2–4 gap: kimlarni, qanday davolaysiz", ru: "2–4 предложения: кого и как вы лечите", en: "2–4 sentences: whom you treat and how" })} lang="ru">
+              {text("descriptionRu", clinic.descriptionRu, 4, true)}
+            </F>
+            <F label={t({ uz: "Klinika haqida qisqacha", ru: "Коротко о клинике", en: "About the clinic in short" })} lang="en">
+              {text("descriptionEn", clinic.descriptionEn, 4)}
+            </F>
+            <F label={t({ uz: "Tarixi", ru: "История", en: "History" })} lang="ru">{text("historyRu", clinic.historyRu)}</F>
+            <F label={t({ uz: "Tarixi", ru: "История", en: "History" })} lang="en">{text("historyEn", clinic.historyEn)}</F>
+            <F label={t({ uz: "Missiyasi", ru: "Миссия", en: "Mission" })} lang="ru">{text("missionRu", clinic.missionRu, 2)}</F>
+            <F label={t({ uz: "Missiyasi", ru: "Миссия", en: "Mission" })} lang="en">{text("missionEn", clinic.missionEn, 2)}</F>
+            <F label={t({ uz: "Afzalliklari", ru: "Преимущества", en: "Advantages" })} hint={t({ uz: "Har biri yangi qatordan", ru: "Каждое с новой строки", en: "One per line" })} lang="ru">{text("advantagesRu", clinic.advantagesRu)}</F>
+            <F label={t({ uz: "Afzalliklari", ru: "Преимущества", en: "Advantages" })} hint={t({ uz: "Har biri yangi qatordan", ru: "Каждое с новой строки", en: "One per line" })} lang="en">{text("advantagesEn", clinic.advantagesEn)}</F>
+
+            <div className="ce-card">
+              <h3>{t({ uz: "Asoschi", ru: "Основатель", en: "Founder" })}</h3>
+              <PhotoPicker
+                value={founderPhoto || null}
+                disabled={locked}
+                round
+                onChange={async (url) => {
+                  setFounderPhoto(url || "");
+                  await save({ founderPhotoUrl: url });
+                }}
+              />
+              <div className="ce-grid">
+                <F label={t({ uz: "Ism-familiyasi", ru: "ФИО", en: "Full name" })}>{input("founderName", clinic.founderName)}</F>
+                <F label={t({ uz: "Lavozimi", ru: "Должность", en: "Position" })} lang="ru">{input("founderRoleRu", clinic.founderRoleRu)}</F>
+                <F label={t({ uz: "Lavozimi", ru: "Должность", en: "Position" })} lang="en">{input("founderRoleEn", clinic.founderRoleEn)}</F>
+                <F label={t({ uz: "Qisqacha biografiya", ru: "Кратко о нём", en: "Short bio" })} lang="ru" wide>{text("founderBioRu", clinic.founderBioRu, 2)}</F>
+                <F label={t({ uz: "Qisqacha biografiya", ru: "Кратко о нём", en: "Short bio" })} lang="en" wide>{text("founderBioEn", clinic.founderBioEn, 2)}</F>
               </div>
-              {achievements.map((item, index) => (
-                <div key={item.id || index} className="grid gap-3 rounded-xl border border-line p-3 md:grid-cols-2">
-                  <input className="field" value={item.titleRu} disabled={locked} placeholder="Name" onChange={(event) => setAchievements((items) => items.map((current, i) => i === index ? { ...current, titleRu: event.target.value } : current))} />
-                  <input className="field" type="number" min={1800} max={2100} value={item.year ?? ""} disabled={locked} placeholder="Year (optional)" onChange={(event) => setAchievements((items) => items.map((current, i) => i === index ? { ...current, year: event.target.value ? Number(event.target.value) : null } : current))} />
-                  <textarea className="field md:col-span-2" rows={2} value={item.descriptionRu || ""} disabled={locked} placeholder="Description" onChange={(event) => setAchievements((items) => items.map((current, i) => i === index ? { ...current, descriptionRu: event.target.value } : current))} />
-                  {!locked ? <button type="button" className="justify-self-start text-sm font-bold text-danger" onClick={() => setAchievements((items) => items.filter((_, i) => i !== index))}>Remove</button> : null}
-                </div>
-              ))}
-              {!achievements.length ? <p className="text-sm text-muted">No achievements added</p> : null}
             </div>
-            <FormActions locked={locked} saving={saving} onContinue={markContinue} savedAt={draftSavedAt} />
+
+            <div className="ce-card">
+              <div className="ce-card-head">
+                <h3>{t({ uz: "Yutuqlar va mukofotlar", ru: "Достижения и награды", en: "Achievements and awards" })}</h3>
+                {!locked ? (
+                  <button type="button" className="ce-link" onClick={() => setAchievements((items) => [...items, { titleRu: "", descriptionRu: "", year: null }])}>
+                    <Plus size={16} weight="bold" />
+                    {t({ uz: "Qoʻshish", ru: "Добавить", en: "Add" })}
+                  </button>
+                ) : null}
+              </div>
+              {achievements.length ? (
+                achievements.map((item, i) => (
+                  <div key={item.id || i} className="ce-row">
+                    <input className="field" value={item.titleRu} disabled={locked} placeholder={t({ uz: "Nomi (ruscha)", ru: "Название", en: "Title (in Russian)" })} onChange={(event) => setAchievements((items) => items.map((cur, j) => (j === i ? { ...cur, titleRu: event.target.value } : cur)))} />
+                    <input className="field ce-year" type="number" min={1800} max={2100} value={item.year ?? ""} disabled={locked} placeholder={t({ uz: "Yili", ru: "Год", en: "Year" })} onChange={(event) => setAchievements((items) => items.map((cur, j) => (j === i ? { ...cur, year: event.target.value ? Number(event.target.value) : null } : cur)))} />
+                    <textarea className="field ce-row-wide" rows={2} value={item.descriptionRu || ""} disabled={locked} placeholder={t({ uz: "Qisqacha tavsif", ru: "Короткое описание", en: "Short description" })} onChange={(event) => setAchievements((items) => items.map((cur, j) => (j === i ? { ...cur, descriptionRu: event.target.value } : cur)))} />
+                    {!locked ? (
+                      <button type="button" className="ce-icon-btn is-danger" aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} onClick={() => setAchievements((items) => items.filter((_, j) => j !== i))}>
+                        <Trash size={17} />
+                      </button>
+                    ) : null}
+                  </div>
+                ))
+              ) : (
+                <p className="ce-muted">{t({ uz: "Hali qoʻshilmagan", ru: "Пока не добавлено", en: "Nothing added yet" })}</p>
+              )}
+            </div>
+            {saveBar()}
           </form>
         ) : null}
 
         {section === "directions" ? (
-          <div className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6">
-            <h2 className="text-xl font-extrabold">Specialties</h2>
-            <div className="grid gap-2 md:grid-cols-2">
-              {[...specialties, ...addedSpecialties.filter((added) => !specialties.some((item) => item.id === added.id))].map((item) => {
+          <div className="ce-form">
+            <p className="ce-lead">
+              {t({
+                uz: "Klinikangiz ishlaydigan yoʻnalishlarni belgilang — bemorlar katalogda shular boʻyicha qidiradi. Belgilashingiz bilan saqlanadi.",
+                ru: "Отметьте направления, в которых работает клиника, — по ним пациенты ищут в каталоге. Сохраняется сразу.",
+                en: "Tick the specialties your clinic works in: patients search the catalog by them. Each tick saves at once.",
+              })}
+            </p>
+            <div className="ce-spec-tools">
+              <label className="cab-search">
+                <MagnifyingGlass size={18} aria-hidden="true" />
+                <input type="search" value={specialtyQuery} onChange={(e) => setSpecialtyQuery(e.target.value)} placeholder={t({ uz: "Yoʻnalishni qidirish", ru: "Найти направление", en: "Find a specialty" })} />
+              </label>
+              <span className="ce-count">
+                {t({ uz: "Tanlangan", ru: "Выбрано", en: "Chosen" })}: <b>{specialtyIds.length}</b>
+              </span>
+            </div>
+            <div className="ce-specs">
+              {shownSpecialties.map((item) => {
                 const id = item.id || item.slug;
+                const on = specialtyIds.includes(id);
                 return (
-                  <label key={id} className="flex items-center gap-2 text-sm font-semibold">
-                    <input
-                      type="checkbox"
-                      disabled={locked}
-                      checked={specialtyIds.includes(id)}
-                      onChange={(e) => {
-                        setSpecialtyIds((prev) =>
-                          e.target.checked ? [...prev, id] : prev.filter((x) => x !== id),
-                        );
-                      }}
-                    />
-                    {item.nameEn || item.nameRu}
-                  </label>
+                  <button key={id} type="button" className={`ce-spec${on ? " is-on" : ""}`} aria-pressed={on} disabled={locked} onClick={() => setSpecialtyIds((prevIds) => (on ? prevIds.filter((x) => x !== id) : [...prevIds, id]))}>
+                    {on ? <CheckCircle size={20} weight="fill" /> : <Circle size={20} />}
+                    {specialtyName(item)}
+                  </button>
                 );
               })}
             </div>
             {!locked ? (
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn btn-primary" disabled={saving} onClick={() => save({ specialtyIds })}>
-                  Save specialties
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  disabled={saving}
-                  onClick={() => {
-                    markContinue();
-                    void save({ specialtyIds });
+              <AddPanel label={t({ uz: "Roʻyxatda yoʻq yoʻnalish qoʻshish", ru: "Добавить своё направление", en: "Add a specialty not on the list" })} open={openAdd === "spec"} onOpen={() => setOpenAdd("spec")} onClose={() => setOpenAdd(null)}>
+                <form
+                  className="ce-grid"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (addingSpecialty) return;
+                    const form = e.currentTarget;
+                    const fd = new FormData(form);
+                    const nameRu = val(fd, "nameRu");
+                    const nameEn = val(fd, "nameEn");
+                    setAddingSpecialty(true);
+                    setError(null);
+                    try {
+                      const specialty = (await addClinicSpecialty(clinic.id, { nameRu, ...(nameEn ? { nameEn } : {}) })) as Specialty;
+                      setAddedSpecialties((items) => [...items.filter((item) => item.id !== specialty.id), specialty]);
+                      setSpecialtyIds((ids) => (ids.includes(specialty.id) ? ids : [...ids, specialty.id]));
+                      form.reset();
+                      setOpenAdd(null);
+                      await refresh();
+                      setMessage(t({ uz: "Yoʻnalish qoʻshildi", ru: "Направление добавлено", en: "Specialty added" }));
+                    } catch {
+                      setError(t({ uz: "Qoʻshib boʻlmadi. Nomini tekshiring.", ru: "Не удалось добавить. Проверьте название.", en: "Could not add it. Check the name." }));
+                    } finally {
+                      setAddingSpecialty(false);
+                    }
                   }}
                 >
-                  Save and continue
-                  <ArrowIcon size={15} />
-                </button>
-                <span className="self-center text-sm font-semibold text-muted">Chosen: {specialtyIds.length}</span>
-              </div>
+                  <F label={t({ uz: "Nomi (ruscha)", ru: "Название (по-русски)", en: "Name (in Russian)" })}>
+                    <input name="nameRu" required minLength={2} maxLength={120} className="field" />
+                  </F>
+                  <F label={t({ uz: "Nomi (inglizcha, ixtiyoriy)", ru: "Название (по-английски, необязательно)", en: "Name (in English, optional)" })}>
+                    <input name="nameEn" minLength={2} maxLength={120} className="field" />
+                  </F>
+                  <div className="ce-form-foot">
+                    <button className="cab-btn is-ink" type="submit" disabled={addingSpecialty}>
+                      {addingSpecialty ? t({ uz: "Qoʻshilmoqda…", ru: "Добавляем…", en: "Adding…" }) : t({ uz: "Qoʻshish", ru: "Добавить", en: "Add" })}
+                    </button>
+                  </div>
+                </form>
+              </AddPanel>
             ) : null}
-            {!locked ? (
-              <form
-                className="space-y-2 rounded-2xl border border-dashed border-line p-4"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (addingSpecialty) return;
-                  const form = e.currentTarget;
-                  const fd = new FormData(form);
-                  const nameRu = String(fd.get("nameRu") || "").trim();
-                  const nameEn = String(fd.get("nameEn") || "").trim();
-                  setAddingSpecialty(true);
-                  setError(null);
-                  setMessage(null);
-                  try {
-                    const specialty = (await addClinicSpecialty(clinic.id, {
-                      nameRu,
-                      ...(nameEn ? { nameEn } : {}),
-                    })) as Specialty;
-                    setAddedSpecialties((prev) => [...prev.filter((item) => item.id !== specialty.id), specialty]);
-                    setSpecialtyIds((prev) => (prev.includes(specialty.id) ? prev : [...prev, specialty.id]));
-                    form.reset();
-                    await refresh();
-                    setMessage("Specialty added to the clinic");
-                  } catch {
-                    setError("Could not add the specialty. Check the name and try again.");
-                  } finally {
-                    setAddingSpecialty(false);
-                  }
-                }}
-              >
-                <div>
-                  <p className="text-sm font-bold">Add your own specialty</p>
-                  <p className="mt-1 text-xs text-muted">It appears in your clinic list right away.</p>
-                </div>
-                <input name="nameRu" required minLength={2} maxLength={120} className="field" placeholder="Name in Russian" />
-                <input name="nameEn" minLength={2} maxLength={120} className="field" placeholder="Name in English (optional)" />
-                <button className="btn btn-ghost text-sm" type="submit" disabled={addingSpecialty}>
-                  {addingSpecialty ? "Adding…" : "Add specialty"}
-                </button>
-              </form>
-            ) : null}
+            {pager}
           </div>
         ) : null}
 
         {section === "leadership" ? (
           <form
-            className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6"
+            className="ce-form"
+            // A required Russian text that is hidden behind the English switch: show the Russian texts.
+            onInvalidCapture={() => setClang("ru")}
             onInput={(e) => queueDraftAutosave(e.currentTarget)}
             onSubmit={async (e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
               await save({
-                chiefDoctorName: String(fd.get("chiefDoctorName") || "") || null,
-                chiefDoctorRoleRu: String(fd.get("chiefDoctorRoleRu") || "") || null,
-                chiefDoctorRoleEn: String(fd.get("chiefDoctorRoleEn") || "") || null,
-                chiefDoctorPhotoUrl: String(fd.get("chiefDoctorPhotoUrl") || "") || null,
-                chiefDoctorBioRu: String(fd.get("chiefDoctorBioRu") || "") || null,
-                chiefDoctorBioEn: String(fd.get("chiefDoctorBioEn") || "") || null,
-                coordinatorName: String(fd.get("coordinatorName") || "") || null,
-                coordinatorRoleRu: String(fd.get("coordinatorRoleRu") || "") || null,
-                coordinatorRoleEn: String(fd.get("coordinatorRoleEn") || "") || null,
-                leaders: leaders
-                  .map((l) => ({
-                    ...l,
-                    name: l.name.trim(),
-                  }))
-                  .filter((l) => l.name),
+                chiefDoctorName: opt(fd, "chiefDoctorName"),
+                chiefDoctorRoleRu: opt(fd, "chiefDoctorRoleRu"),
+                chiefDoctorRoleEn: opt(fd, "chiefDoctorRoleEn"),
+                chiefDoctorPhotoUrl: chiefPhoto || null,
+                chiefDoctorBioRu: opt(fd, "chiefDoctorBioRu"),
+                chiefDoctorBioEn: opt(fd, "chiefDoctorBioEn"),
+                coordinatorName: opt(fd, "coordinatorName"),
+                coordinatorRoleRu: opt(fd, "coordinatorRoleRu"),
+                coordinatorRoleEn: opt(fd, "coordinatorRoleEn"),
+                leaders: leaders.map((l) => ({ ...l, name: l.name.trim() })).filter((l) => l.name),
               });
             }}
           >
-            <h2 className="text-xl font-extrabold">Leadership</h2>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Chief physician">
-                <input name="chiefDoctorName" className="field" defaultValue={clinic.chiefDoctorName || ""} disabled={locked} />
-              </Field>
-              <Field label="Position (RU)">
-                <input name="chiefDoctorRoleRu" className="field" defaultValue={clinic.chiefDoctorRoleRu || ""} disabled={locked} />
-              </Field>
-              <Field label="Position (EN)">
-                <input name="chiefDoctorRoleEn" className="field" defaultValue={clinic.chiefDoctorRoleEn || ""} disabled={locked} />
-              </Field>
-              <Field label="Chief physician photo (link)" hint="Or upload a file with the button below">
-                <input name="chiefDoctorPhotoUrl" className="field" defaultValue={clinic.chiefDoctorPhotoUrl || ""} disabled={locked} />
-              </Field>
-              <Field label="Coordinator">
-                <input name="coordinatorName" className="field" defaultValue={clinic.coordinatorName || ""} disabled={locked} />
-              </Field>
-              <Field label="Coordinator role (RU)">
-                <input name="coordinatorRoleRu" className="field" defaultValue={clinic.coordinatorRoleRu || ""} disabled={locked} />
-              </Field>
-              <Field label="Coordinator role (EN)">
-                <input name="coordinatorRoleEn" className="field" defaultValue={clinic.coordinatorRoleEn || ""} disabled={locked} />
-              </Field>
+            <div className="ce-card">
+              <h3>{t({ uz: "Bosh shifokor", ru: "Главный врач", en: "Chief physician" })}</h3>
+              <PhotoPicker
+                value={chiefPhoto || null}
+                disabled={locked}
+                round
+                onChange={async (url) => {
+                  setChiefPhoto(url || "");
+                  await save({ chiefDoctorPhotoUrl: url });
+                }}
+              />
+              <div className="ce-grid">
+                <F label={t({ uz: "Ism-familiyasi", ru: "ФИО", en: "Full name" })}>{input("chiefDoctorName", clinic.chiefDoctorName)}</F>
+                <F label={t({ uz: "Lavozimi", ru: "Должность", en: "Position" })} lang="ru">{input("chiefDoctorRoleRu", clinic.chiefDoctorRoleRu)}</F>
+                <F label={t({ uz: "Lavozimi", ru: "Должность", en: "Position" })} lang="en">{input("chiefDoctorRoleEn", clinic.chiefDoctorRoleEn)}</F>
+                <F label={t({ uz: "U haqida", ru: "О нём", en: "About them" })} lang="ru" wide>{text("chiefDoctorBioRu", clinic.chiefDoctorBioRu, 2)}</F>
+                <F label={t({ uz: "U haqida", ru: "О нём", en: "About them" })} lang="en" wide>{text("chiefDoctorBioEn", clinic.chiefDoctorBioEn, 2)}</F>
+              </div>
             </div>
-            {!locked ? (
-              <label className="btn btn-ghost w-fit cursor-pointer text-sm">
-                Upload chief physician photo
-                <input type="file" accept="image/*" className="hidden" onChange={async (event) => {
-                  const input = event.currentTarget;
-                  const file = input.files?.[0];
-                  if (!file) return;
-                  try {
-                    const url = await onUpload(file);
-                    const photoField = input.form?.elements.namedItem("chiefDoctorPhotoUrl") as HTMLInputElement | null;
-                    if (photoField) photoField.value = url;
-                    await save({ chiefDoctorPhotoUrl: url });
-                  } catch {
-                    setError("Could not upload the chief physician photo");
-                  } finally {
-                    input.value = "";
-                  }
-                }} />
-              </label>
-            ) : null}
-            <Field label="About the chief physician (RU)">
-              <textarea name="chiefDoctorBioRu" rows={2} className="field" defaultValue={clinic.chiefDoctorBioRu || ""} disabled={locked} />
-            </Field>
-            <Field label="About the chief physician (EN)">
-              <textarea name="chiefDoctorBioEn" rows={2} className="field" defaultValue={clinic.chiefDoctorBioEn || ""} disabled={locked} />
-            </Field>
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-lg font-extrabold">Other leaders</h3>
+            <div className="ce-card">
+              <h3>{t({ uz: "Bemorlar koordinatori", ru: "Координатор пациентов", en: "Patient coordinator" })}</h3>
+              <p className="ce-muted">{t({ uz: "Chet ellik bemorlar bilan bogʻlanadigan xodim", ru: "Сотрудник, который ведёт иностранных пациентов", en: "The person who looks after patients from abroad" })}</p>
+              <div className="ce-grid">
+                <F label={t({ uz: "Ism-familiyasi", ru: "ФИО", en: "Full name" })}>{input("coordinatorName", clinic.coordinatorName)}</F>
+                <F label={t({ uz: "Lavozimi", ru: "Должность", en: "Position" })} lang="ru">{input("coordinatorRoleRu", clinic.coordinatorRoleRu)}</F>
+                <F label={t({ uz: "Lavozimi", ru: "Должность", en: "Position" })} lang="en">{input("coordinatorRoleEn", clinic.coordinatorRoleEn)}</F>
+              </div>
+            </div>
+            <div className="ce-card">
+              <div className="ce-card-head">
+                <h3>{t({ uz: "Boshqa rahbarlar", ru: "Другие руководители", en: "Other leaders" })}</h3>
                 {!locked ? (
-                  <button
-                    type="button"
-                    className="btn btn-ghost text-sm"
-                    onClick={() =>
-                      setLeaders((prev) => [
-                        ...prev,
-                        { name: "", roleRu: "", roleEn: "", bioRu: "", photoUrl: null },
-                      ])
-                    }
-                  >
-                    + Add a leader
+                  <button type="button" className="ce-link" onClick={() => setLeaders((items) => [...items, { name: "", roleRu: "", roleEn: "", bioRu: "", photoUrl: null }])}>
+                    <Plus size={16} weight="bold" />
+                    {t({ uz: "Qoʻshish", ru: "Добавить", en: "Add" })}
                   </button>
                 ) : null}
               </div>
-              {leaders.length === 0 ? (
-                <p className="text-sm text-muted">No leaders added</p>
-              ) : (
-                leaders.map((leader, index) => (
-                  <div key={leader.id || `leader-${index}`} className="grid gap-3 rounded-2xl border border-line p-4 md:grid-cols-2">
-                    <Field label="Full name">
-                      <input
-                        className="field"
-                        placeholder="e.g. Dilnoza Yusupova"
-                        value={leader.name}
-                        disabled={locked}
-                        onChange={(e) =>
-                          setLeaders((prev) =>
-                            prev.map((item, i) => (i === index ? { ...item, name: e.target.value } : item)),
-                          )
-                        }
-                      />
-                    </Field>
-                    <Field label="Position (RU)">
-                      <input
-                        className="field"
-                        placeholder="e.g. медицинский директор"
-                        value={leader.roleRu || ""}
-                        disabled={locked}
-                        onChange={(e) =>
-                          setLeaders((prev) =>
-                            prev.map((item, i) => (i === index ? { ...item, roleRu: e.target.value } : item)),
-                          )
-                        }
-                      />
-                    </Field>
-                    <Field label="Position (EN)">
-                      <input
-                        className="field"
-                        placeholder="For example, medical director"
-                        value={leader.roleEn || ""}
-                        disabled={locked}
-                        onChange={(e) =>
-                          setLeaders((prev) =>
-                            prev.map((item, i) => (i === index ? { ...item, roleEn: e.target.value } : item)),
-                          )
-                        }
-                      />
-                    </Field>
-                    <Field label="Photo (link)">
-                      <input
-                        className="field"
-                        placeholder="https://… or the “Upload photo” button"
-                        value={leader.photoUrl || ""}
-                        disabled={locked}
-                        onChange={(e) =>
-                          setLeaders((prev) =>
-                            prev.map((item, i) =>
-                              i === index ? { ...item, photoUrl: e.target.value || null } : item,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
-                    <Field label="About the leader" wide>
-                      <textarea
-                        className="field"
-                        rows={2}
-                        placeholder="Experience, education, what they lead"
-                        value={leader.bioRu || ""}
-                        disabled={locked}
-                        onChange={(e) =>
-                          setLeaders((prev) =>
-                            prev.map((item, i) => (i === index ? { ...item, bioRu: e.target.value } : item)),
-                          )
-                        }
-                      />
-                    </Field>
-                    {!locked ? (
-                      <div className="flex flex-wrap gap-2 md:col-span-2">
-                        <label className="btn btn-ghost cursor-pointer text-sm">
-                          Upload photo
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              const url = await onUpload(file);
-                              setLeaders((prev) =>
-                                prev.map((item, i) => (i === index ? { ...item, photoUrl: url } : item)),
-                              );
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="text-sm font-bold text-danger"
-                          onClick={() => setLeaders((prev) => prev.filter((_, i) => i !== index))}
-                        >
-                          Delete
-                        </button>
+              {leaders.length ? (
+                leaders.map((leader, i) => {
+                  const setLeader = (patch: Partial<LeaderItem>) => setLeaders((items) => items.map((item, j) => (j === i ? { ...item, ...patch } : item)));
+                  return (
+                    <div key={leader.id || `leader-${i}`} className="ce-person">
+                      <PhotoPicker value={leader.photoUrl || null} disabled={locked} round onChange={(url) => setLeader({ photoUrl: url })} />
+                      <div className="ce-grid">
+                        <F label={t({ uz: "Ism-familiyasi", ru: "ФИО", en: "Full name" })}>
+                          <input className="field" value={leader.name} disabled={locked} onChange={(e) => setLeader({ name: e.target.value })} />
+                        </F>
+                        <F label={t({ uz: "Lavozimi", ru: "Должность", en: "Position" })} lang="ru">
+                          <input className="field" value={leader.roleRu || ""} disabled={locked} onChange={(e) => setLeader({ roleRu: e.target.value })} />
+                        </F>
+                        <F label={t({ uz: "Lavozimi", ru: "Должность", en: "Position" })} lang="en">
+                          <input className="field" value={leader.roleEn || ""} disabled={locked} onChange={(e) => setLeader({ roleEn: e.target.value })} />
+                        </F>
+                        <F label={t({ uz: "U haqida", ru: "О нём", en: "About them" })} wide>
+                          <textarea className="field" rows={2} value={leader.bioRu || ""} disabled={locked} onChange={(e) => setLeader({ bioRu: e.target.value })} />
+                        </F>
                       </div>
-                    ) : null}
-                  </div>
-                ))
+                      {!locked ? (
+                        <button type="button" className="ce-link is-danger" onClick={() => setLeaders((items) => items.filter((_, j) => j !== i))}>
+                          <Trash size={16} />
+                          {t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })}
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="ce-muted">{t({ uz: "Hali qoʻshilmagan", ru: "Пока не добавлено", en: "Nothing added yet" })}</p>
               )}
             </div>
-            <FormActions locked={locked} saving={saving} onContinue={markContinue} savedAt={draftSavedAt} />
+            {saveBar()}
           </form>
         ) : null}
 
         {section === "doctors" ? (
-          <div className="space-y-4">
-            <div className="soft-card rounded-[1.5rem] bg-white p-6">
-              <h2 className="text-xl font-extrabold">Doctors</h2>
-              <ul className="mt-4 space-y-3">
+          <div className="ce-form">
+            <p className="ce-lead">{t({ uz: "Bemorlar shifokorni koʻrib tanlaydi: rasm, tajriba va yoʻnalishini qoʻshing.", ru: "Пациенты выбирают врача: добавьте фото, стаж и направление.", en: "Patients pick a doctor: add a photo, experience and specialty." })}</p>
+            {(clinic.doctors || []).length ? (
+              <ul className="ce-people">
                 {(clinic.doctors || []).map((d) => {
-                  const branchNames = (clinic.branches || [])
-                    .filter((b) => (d.branchIds || []).includes(b.id))
-                    .map((b) => b.nameRu || b.nameEn);
+                  const branchNames = (clinic.branches || []).filter((b) => (d.branchIds || []).includes(b.id)).map((b) => b.nameRu || b.nameEn);
+                  const category = DOCTOR_CATEGORIES.find((c) => c.value === d.category);
                   return (
-                    <li key={d.id} className="flex items-start justify-between gap-3 rounded-xl border border-line p-3">
-                      <div className="flex gap-3">
-                        {d.photoUrl ? (
-                          <img src={d.photoUrl} alt="" className="h-12 w-12 rounded-xl object-cover" />
-                        ) : (
-                          <div className="grid h-12 w-12 place-items-center rounded-xl bg-sand text-sm font-extrabold text-muted">
-                            {(d.nameRu || d.nameEn).slice(0, 1)}
-                          </div>
-                        )}
-                        <div>
-                          <p className="font-bold">{d.nameRu || d.nameEn}</p>
-                          <p className="text-sm text-muted">{d.roleRu || d.roleEn}</p>
-                          {d.category ? (
-                            <p className="mt-1 text-xs font-semibold text-primary">
-                              Category: {DOCTOR_CATEGORIES.find((c) => c.value === d.category)?.label || d.category}
-                            </p>
-                          ) : null}
-                          {branchNames.length ? (
-                            <p className="mt-1 text-xs text-muted">Branches: {branchNames.join(", ")}</p>
-                          ) : (
-                            <p className="mt-1 text-xs text-muted">No branches assigned</p>
-                          )}
-                        </div>
+                    <li key={d.id} className="ce-person-card">
+                      {d.photoUrl ? <img src={d.photoUrl} alt="" /> : <span className="ce-initial">{(d.nameRu || d.nameEn).slice(0, 1)}</span>}
+                      <div className="min-w-0">
+                        <strong>{clang === "en" ? d.nameEn || d.nameRu : d.nameRu || d.nameEn}</strong>
+                        <p>{clang === "en" ? d.roleEn || d.roleRu : d.roleRu || d.roleEn}</p>
+                        <p className="ce-muted">
+                          {[d.experienceYears ? t({ uz: `${d.experienceYears} yil tajriba`, ru: `стаж ${d.experienceYears} лет`, en: `${d.experienceYears} years' experience` }) : "", d.category && category ? t(category.label) : "", branchNames.join(", ")].filter(Boolean).join(" · ")}
+                        </p>
                       </div>
                       {!locked ? (
                         <button
                           type="button"
-                          className="text-sm font-bold text-danger"
+                          className="ce-icon-btn is-danger"
+                          aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })}
                           onClick={async () => {
-                            await deleteClinicDoctor(clinic.id, d.id);
-                            await refresh();
+                            if (!window.confirm(t({ uz: "Shifokorni oʻchirasizmi?", ru: "Удалить врача?", en: "Delete this doctor?" }))) return;
+                            await act(() => deleteClinicDoctor(clinic.id, d.id), { uz: "Oʻchirildi", ru: "Удалено", en: "Deleted" });
                           }}
                         >
-                          Delete
+                          <Trash size={17} />
                         </button>
                       ) : null}
                     </li>
                   );
                 })}
               </ul>
-            </div>
+            ) : (
+              <p className="ce-empty">{t({ uz: "Hali shifokor qoʻshilmagan", ru: "Врачей пока нет", en: "No doctors yet" })}</p>
+            )}
             {!locked ? (
-              <form
-                className="soft-card space-y-3 rounded-[1.5rem] bg-white p-6"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const form = e.currentTarget;
-                  const fd = new FormData(form);
-                  const branchIds = fd.getAll("branchIds").map(String);
-                  let photoUrl: string | null = String(fd.get("photoUrl") || "") || null;
-                  const photoFile = (form.elements.namedItem("photoFile") as HTMLInputElement)?.files?.[0];
-                  if (photoFile) {
-                    photoUrl = await onUpload(photoFile);
-                  }
-                  await addClinicDoctor(clinic.id, {
-                    nameRu: String(fd.get("nameRu")),
-                    nameEn: String(fd.get("nameEn")),
-                    roleRu: String(fd.get("roleRu") || ""),
-                    roleEn: String(fd.get("roleEn") || ""),
-                    category: String(fd.get("category") || "") || undefined,
-                    certsRu: String(fd.get("certsRu") || "") || undefined,
-                    certsEn: String(fd.get("certsEn") || "") || undefined,
-                    continuingEducationRu: String(fd.get("continuingEducationRu") || "") || undefined,
-                    internationalExperienceRu: String(fd.get("internationalExperienceRu") || "") || undefined,
-                    researchActivityRu: String(fd.get("researchActivityRu") || "") || undefined,
-                    awardsRu: String(fd.get("awardsRu") || "") || undefined,
-                    achievementsRu: String(fd.get("achievementsRu") || "") || undefined,
-                    photoUrl,
-                    bioRu: String(fd.get("bioRu") || "") || undefined,
-                    experienceYears: fd.get("experienceYears")
-                      ? Number(fd.get("experienceYears"))
-                      : null,
-                    specialtyIds: [String(fd.get("doctorSpecialtyId") || "")].filter(Boolean),
-                    branchIds,
-                  });
-                  form.reset();
-                  await refresh();
-                  setMessage("Doctor added");
-                }}
-              >
-                <div>
-                  <h3 className="font-extrabold">Add a doctor</h3>
-                  <p className="mt-1 text-sm text-muted">Fields with an asterisk are required; the rest can be added later.</p>
-                </div>
-                <FormGroup title="Who">
-                  <Field label="Full name (RU) *">
-                    <input name="nameRu" required placeholder="e.g. Алишер Рахимов" className="field" />
-                  </Field>
-                  <Field label="Full name (EN) *">
-                    <input name="nameEn" required placeholder="For example, Alisher Rakhimov" className="field" />
-                  </Field>
-                  <Field label="Position (RU)">
-                    <input name="roleRu" placeholder="e.g. кардиолог" className="field" />
-                  </Field>
-                  <Field label="Position (EN)">
-                    <input name="roleEn" placeholder="For example, cardiologist" className="field" />
-                  </Field>
-                  <Field label="Experience, years">
-                    <input name="experienceYears" type="number" min={0} placeholder="10" className="field" />
-                  </Field>
-                  <Field label="Medical category">
-                    <select name="category" className="field" defaultValue="">
-                      {DOCTOR_CATEGORIES.map((c) => (
-                        <option key={c.value || "none"} value={c.value}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Specialty" hint="From the clinic specialties">
-                    <select name="doctorSpecialtyId" className="field" defaultValue={specialtyIds[0] || ""}>
-                      <option value="">Not chosen</option>
-                      {specialties.filter((item) => specialtyIds.includes(item.id)).map((item) => (
-                        <option key={item.id} value={item.id}>{item.nameEn || item.nameRu}</option>
-                      ))}
-                    </select>
-                  </Field>
-                </FormGroup>
-                <FormGroup title="Photo">
-                  <Field label="Upload a file" hint="A portrait, square works best">
-                    <input name="photoFile" type="file" accept="image/*" className="field" />
-                  </Field>
-                  <Field label="Or a photo link">
-                    <input name="photoUrl" className="field" placeholder="https://…" />
-                  </Field>
-                </FormGroup>
-                <FormGroup title="About the doctor">
-                  <Field label="Short bio" wide>
-                    <textarea name="bioRu" rows={2} className="field" placeholder="What they do and which cases they handle" />
-                  </Field>
-                  <Field label="Certificates and qualifications (RU)">
-                    <textarea name="certsRu" rows={2} className="field" />
-                  </Field>
-                  <Field label="Certificates (EN)">
-                    <textarea name="certsEn" rows={2} className="field" />
-                  </Field>
-                  <Field label="Further training">
-                    <textarea name="continuingEducationRu" rows={2} className="field" />
-                  </Field>
-                  <Field label="International experience">
-                    <textarea name="internationalExperienceRu" rows={2} className="field" />
-                  </Field>
-                  <Field label="Research">
-                    <textarea name="researchActivityRu" rows={2} className="field" />
-                  </Field>
-                  <Field label="Awards">
-                    <textarea name="awardsRu" rows={2} className="field" />
-                  </Field>
-                  <Field label="Achievements" wide>
-                    <textarea name="achievementsRu" rows={2} className="field" />
-                  </Field>
-                </FormGroup>
-                {(clinic.branches || []).length ? (
-                  <fieldset>
-                    <legend className="text-sm font-bold">Branches where they see patients</legend>
-                    <div className="mt-2 grid gap-2 md:grid-cols-2">
-                      {(clinic.branches || []).map((b) => (
-                        <label key={b.id} className="flex items-center gap-2 text-sm font-semibold">
-                          <input type="checkbox" name="branchIds" value={b.id} />
-                          {b.nameRu || b.nameEn}
-                        </label>
-                      ))}
+              <AddPanel label={t({ uz: "Shifokor qoʻshish", ru: "Добавить врача", en: "Add a doctor" })} open={openAdd === "doctor"} onOpen={() => setOpenAdd("doctor")} onClose={() => setOpenAdd(null)}>
+                <form
+                  className="ce-form is-inner"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    const fd = new FormData(form);
+                    const photoFile = (form.elements.namedItem("photoFile") as HTMLInputElement)?.files?.[0];
+                    const nameRu = val(fd, "nameRu");
+                    const ok = await act(async () => {
+                      const photoUrl = photoFile ? await uploadCabinetFile(photoFile) : null;
+                      await addClinicDoctor(clinic.id, {
+                        nameRu,
+                        nameEn: val(fd, "nameEn") || nameRu,
+                        roleRu: val(fd, "roleRu"),
+                        roleEn: val(fd, "roleEn"),
+                        category: val(fd, "category") || undefined,
+                        certsRu: val(fd, "certsRu") || undefined,
+                        certsEn: val(fd, "certsEn") || undefined,
+                        continuingEducationRu: val(fd, "continuingEducationRu") || undefined,
+                        internationalExperienceRu: val(fd, "internationalExperienceRu") || undefined,
+                        researchActivityRu: val(fd, "researchActivityRu") || undefined,
+                        awardsRu: val(fd, "awardsRu") || undefined,
+                        achievementsRu: val(fd, "achievementsRu") || undefined,
+                        photoUrl,
+                        bioRu: val(fd, "bioRu") || undefined,
+                        experienceYears: fd.get("experienceYears") ? Number(fd.get("experienceYears")) : null,
+                        specialtyIds: [val(fd, "doctorSpecialtyId")].filter(Boolean),
+                        branchIds: fd.getAll("branchIds").map(String),
+                      });
+                    }, { uz: "Shifokor qoʻshildi", ru: "Врач добавлен", en: "Doctor added" });
+                    if (ok) {
+                      form.reset();
+                      setOpenAdd(null);
+                    }
+                  }}
+                >
+                  <div className="ce-grid">
+                    <F label={t({ uz: "Ism-familiyasi *", ru: "ФИО *", en: "Full name *" })} lang="ru">
+                      <input name="nameRu" required className="field" placeholder="Алишер Рахимов" />
+                    </F>
+                    <F label={t({ uz: "Ism-familiyasi", ru: "ФИО", en: "Full name" })} lang="en">
+                      <input name="nameEn" className="field" placeholder="Alisher Rakhimov" />
+                    </F>
+                    <F label={t({ uz: "Mutaxassisligi", ru: "Специальность", en: "Position" })} lang="ru">
+                      <input name="roleRu" className="field" placeholder="кардиолог" />
+                    </F>
+                    <F label={t({ uz: "Mutaxassisligi", ru: "Специальность", en: "Position" })} lang="en">
+                      <input name="roleEn" className="field" placeholder="cardiologist" />
+                    </F>
+                    <F label={t({ uz: "Tajribasi, yil", ru: "Стаж, лет", en: "Experience, years" })}>
+                      <input name="experienceYears" type="number" min={0} className="field" placeholder="10" />
+                    </F>
+                    <F label={t({ uz: "Toifasi", ru: "Категория", en: "Category" })}>
+                      <select name="category" className="field" defaultValue="">
+                        {DOCTOR_CATEGORIES.map((c) => (
+                          <option key={c.value || "none"} value={c.value}>
+                            {t(c.label)}
+                          </option>
+                        ))}
+                      </select>
+                    </F>
+                    <F label={t({ uz: "Yoʻnalishi", ru: "Направление", en: "Specialty" })}>
+                      <select name="doctorSpecialtyId" className="field" defaultValue={specialtyIds[0] || ""}>
+                        <option value="">{t({ uz: "Tanlanmagan", ru: "Не выбрано", en: "Not chosen" })}</option>
+                        {allSpecialties.filter((item) => specialtyIds.includes(item.id)).map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {specialtyName(item)}
+                          </option>
+                        ))}
+                      </select>
+                    </F>
+                    <F label={t({ uz: "Rasmi", ru: "Фото", en: "Photo" })} hint={t({ uz: "Portret, kvadrat rasm yaxshi chiqadi", ru: "Портрет, лучше квадратный", en: "A portrait, square works best" })}>
+                      <input name="photoFile" type="file" accept="image/*" className="field" />
+                    </F>
+                    <F label={t({ uz: "Qisqacha u haqida", ru: "Кратко о враче", en: "Short bio" })} wide>
+                      <textarea name="bioRu" rows={2} className="field" />
+                    </F>
+                  </div>
+                  {(clinic.branches || []).length ? (
+                    <fieldset className="ce-fieldset">
+                      <legend>{t({ uz: "Qaysi filiallarda qabul qiladi", ru: "В каких филиалах принимает", en: "Branches where they see patients" })}</legend>
+                      <div className="ce-checks">
+                        {(clinic.branches || []).map((b) => (
+                          <label key={b.id}>
+                            <input type="checkbox" name="branchIds" value={b.id} />
+                            {b.nameRu || b.nameEn}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  ) : null}
+                  <details className="ce-more">
+                    <summary>
+                      {t({ uz: "Batafsil: sertifikatlar, malaka, mukofotlar", ru: "Подробнее: сертификаты, обучение, награды", en: "More: certificates, training, awards" })}
+                      <CaretDown size={16} />
+                    </summary>
+                    <div className="ce-grid">
+                      <F label={t({ uz: "Sertifikatlar va malaka", ru: "Сертификаты и квалификация", en: "Certificates and qualifications" })} lang="ru">
+                        <textarea name="certsRu" rows={2} className="field" />
+                      </F>
+                      <F label={t({ uz: "Sertifikatlar va malaka", ru: "Сертификаты и квалификация", en: "Certificates and qualifications" })} lang="en">
+                        <textarea name="certsEn" rows={2} className="field" />
+                      </F>
+                      <F label={t({ uz: "Malaka oshirish", ru: "Повышение квалификации", en: "Further training" })}>
+                        <textarea name="continuingEducationRu" rows={2} className="field" />
+                      </F>
+                      <F label={t({ uz: "Xorijiy tajriba", ru: "Зарубежный опыт", en: "International experience" })}>
+                        <textarea name="internationalExperienceRu" rows={2} className="field" />
+                      </F>
+                      <F label={t({ uz: "Ilmiy faoliyat", ru: "Научная деятельность", en: "Research" })}>
+                        <textarea name="researchActivityRu" rows={2} className="field" />
+                      </F>
+                      <F label={t({ uz: "Mukofotlar", ru: "Награды", en: "Awards" })}>
+                        <textarea name="awardsRu" rows={2} className="field" />
+                      </F>
+                      <F label={t({ uz: "Yutuqlar", ru: "Достижения", en: "Achievements" })} wide>
+                        <textarea name="achievementsRu" rows={2} className="field" />
+                      </F>
                     </div>
-                  </fieldset>
-                ) : (
-                  <p className="text-sm text-muted">Add a branch first, then you can assign the doctor to it.</p>
-                )}
-                <button className="btn btn-primary text-sm" type="submit">
-                  Add doctor
-                </button>
-              </form>
+                  </details>
+                  <div className="ce-form-foot">
+                    <button className="cab-btn is-ink" type="submit">
+                      <Plus size={17} weight="bold" />
+                      {t({ uz: "Shifokorni qoʻshish", ru: "Добавить врача", en: "Add the doctor" })}
+                    </button>
+                  </div>
+                </form>
+              </AddPanel>
             ) : null}
+            {pager}
           </div>
         ) : null}
 
         {section === "equipment" ? (
-          <div className="space-y-4">
-            <div className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6">
-              <h2 className="text-xl font-extrabold">Equipment and certificates</h2>
-              <div>
-                <h3 className="font-bold">Equipment</h3>
-                <ul className="mt-2 space-y-2">
+          <div className="ce-form">
+            <div className="ce-card">
+              <h3>{t({ uz: "Jihozlar", ru: "Оборудование", en: "Equipment" })}</h3>
+              {(clinic.equipment || []).length ? (
+                <ul className="ce-items">
                   {(clinic.equipment || []).map((item) => (
-                    <li key={item.id} className="flex justify-between gap-3 text-sm">
-                      <span className="flex items-center gap-2">
-                        {item.photoUrl ? (
-                          <img src={item.photoUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />
-                        ) : null}
-                        {item.nameRu || item.nameEn}
-                        {item.manufacturer ? ` · ${item.manufacturer}` : ""}
+                    <li key={item.id}>
+                      {item.photoUrl ? <img src={item.photoUrl} alt="" /> : <span className="ce-initial"><FirstAidKit size={18} /></span>}
+                      <span className="min-w-0">
+                        <strong>{clang === "en" ? item.nameEn || item.nameRu : item.nameRu || item.nameEn}</strong>
+                        {item.manufacturer ? <small>{item.manufacturer}</small> : null}
                       </span>
                       {!locked ? (
-                        <button
-                          type="button"
-                          className="font-bold text-danger"
-                          onClick={async () => {
-                            await deleteClinicEquipment(clinic.id, item.id);
-                            await refresh();
-                          }}
-                        >
-                          Delete
-                        </button>
-                      ) : null}
-                    </li>
-                  ))}
-                  {!clinic.equipment?.length ? (
-                    <li className="text-sm text-muted">No equipment added</li>
-                  ) : null}
-                </ul>
-              </div>
-              <div>
-                <h3 className="font-bold">Technologies and methods</h3>
-                <ul className="mt-2 space-y-2">
-                  {(clinic.technologies || []).map((item) => (
-                    <li key={item.id || item.nameRu} className="flex justify-between gap-3 text-sm">
-                      <span>{item.nameRu || item.nameEn}</span>
-                      {!locked ? (
-                        <button
-                          type="button"
-                          className="font-bold text-danger"
-                          onClick={async () => {
-                            const next = (clinic.technologies || []).filter(
-                              (t) => (t.id || t.nameRu) !== (item.id || item.nameRu),
-                            );
-                            await save({ technologies: next });
-                          }}
-                        >
-                          Delete
-                        </button>
-                      ) : null}
-                    </li>
-                  ))}
-                  {!clinic.technologies?.length ? (
-                    <li className="text-sm text-muted">No technologies added</li>
-                  ) : null}
-                </ul>
-              </div>
-              <div>
-                <h3 className="font-bold">Certificates</h3>
-                <ul className="mt-2 space-y-2">
-                  {(clinic.certificates || []).map((item) => (
-                    <li key={item.id} className="flex justify-between gap-3 text-sm">
-                      <span className="flex items-center gap-2">
-                        {item.imageUrl ? (
-                          <img src={item.imageUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />
-                        ) : null}
-                        {item.nameRu || item.nameEn}
-                        {item.year ? ` (${item.year})` : ""}
-                        {item.validUntil ? ` · valid until ${item.validUntil}` : ""}
-                        {item.fileUrl ? (
-                          <>
-                            {" "}
-                            <a href={item.fileUrl} className="font-bold text-primary" target="_blank" rel="noreferrer">
-                              file
-                            </a>
-                          </>
-                        ) : null}
-                      </span>
-                      {!locked ? (
-                        <button
-                          type="button"
-                          className="font-bold text-danger"
-                          onClick={async () => {
-                            await deleteClinicCertificate(clinic.id, item.id);
-                            await refresh();
-                          }}
-                        >
-                          Delete
+                        <button type="button" className="ce-icon-btn is-danger" aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} onClick={() => void act(() => deleteClinicEquipment(clinic.id, item.id), { uz: "Oʻchirildi", ru: "Удалено", en: "Deleted" })}>
+                          <Trash size={17} />
                         </button>
                       ) : null}
                     </li>
                   ))}
                 </ul>
-              </div>
+              ) : (
+                <p className="ce-muted">{t({ uz: "MRT, KT, UTT kabi apparatlar", ru: "Аппараты: МРТ, КТ, УЗИ и другие", en: "Machines such as MRI, CT, ultrasound" })}</p>
+              )}
+              {!locked ? (
+                <AddPanel label={t({ uz: "Jihoz qoʻshish", ru: "Добавить оборудование", en: "Add equipment" })} open={openAdd === "equipment"} onOpen={() => setOpenAdd("equipment")} onClose={() => setOpenAdd(null)}>
+                  <form
+                    className="ce-grid"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const fd = new FormData(form);
+                      const photoFile = (form.elements.namedItem("photoFile") as HTMLInputElement)?.files?.[0];
+                      const nameRu = val(fd, "nameRu");
+                      const ok = await act(async () => {
+                        const photoUrl = photoFile ? await uploadCabinetFile(photoFile) : null;
+                        await addClinicEquipment(clinic.id, { nameRu, nameEn: val(fd, "nameEn") || nameRu, manufacturer: val(fd, "manufacturer"), descriptionRu: val(fd, "descriptionRu"), photoUrl });
+                      }, { uz: "Jihoz qoʻshildi", ru: "Оборудование добавлено", en: "Equipment added" });
+                      if (ok) {
+                        form.reset();
+                        setOpenAdd(null);
+                      }
+                    }}
+                  >
+                    <F label={t({ uz: "Nomi *", ru: "Название *", en: "Name *" })} lang="ru">
+                      <input name="nameRu" required className="field" placeholder="МРТ 3 Тесла" />
+                    </F>
+                    <F label={t({ uz: "Nomi", ru: "Название", en: "Name" })} lang="en">
+                      <input name="nameEn" className="field" placeholder="3T MRI" />
+                    </F>
+                    <F label={t({ uz: "Ishlab chiqaruvchi", ru: "Производитель", en: "Manufacturer" })}>
+                      <input name="manufacturer" className="field" placeholder="Siemens, GE, Philips…" />
+                    </F>
+                    <F label={t({ uz: "Nima uchun ishlatiladi", ru: "Для чего используется", en: "What it is used for" })}>
+                      <input name="descriptionRu" className="field" />
+                    </F>
+                    <F label={t({ uz: "Rasmi", ru: "Фото", en: "Photo" })}>
+                      <input name="photoFile" type="file" accept="image/*" className="field" />
+                    </F>
+                    <div className="ce-form-foot">
+                      <button className="cab-btn is-ink" type="submit">
+                        {t({ uz: "Qoʻshish", ru: "Добавить", en: "Add" })}
+                      </button>
+                    </div>
+                  </form>
+                </AddPanel>
+              ) : null}
             </div>
-            {!locked ? (
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                <form
-                  className="soft-card space-y-3 rounded-[1.5rem] bg-white p-5"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const form = e.currentTarget;
-                    const fd = new FormData(form);
-                    let photoUrl: string | null = String(fd.get("photoUrl") || "") || null;
-                    const photoFile = (form.elements.namedItem("photoFile") as HTMLInputElement)?.files?.[0];
-                    if (photoFile) photoUrl = await onUpload(photoFile);
-                    await addClinicEquipment(clinic.id, {
-                      nameRu: String(fd.get("nameRu")),
-                      nameEn: String(fd.get("nameEn")),
-                      manufacturer: String(fd.get("manufacturer") || ""),
-                      descriptionRu: String(fd.get("descriptionRu") || ""),
-                      photoUrl,
-                    });
-                    form.reset();
-                    await refresh();
-                  }}
-                >
-                  <div>
-                    <h3 className="font-extrabold">Add equipment</h3>
-                    <p className="mt-1 text-xs text-muted">Machines for diagnosis and treatment: MRI, CT, ultrasound and so on.</p>
-                  </div>
-                  <Field label="Name (RU) *">
-                    <input name="nameRu" required className="field" placeholder="e.g. МРТ 3 Тесла" />
-                  </Field>
-                  <Field label="Name (EN) *">
-                    <input name="nameEn" required className="field" placeholder="For example, 3T MRI" />
-                  </Field>
-                  <Field label="Manufacturer">
-                    <input name="manufacturer" className="field" placeholder="Siemens, GE, Philips…" />
-                  </Field>
-                  <Field label="Description">
-                    <input name="descriptionRu" className="field" placeholder="What it is used for" />
-                  </Field>
-                  <Field label="Equipment photo">
-                    <input name="photoFile" type="file" accept="image/*" className="field" />
-                  </Field>
-                  <Field label="Or a photo link">
-                    <input name="photoUrl" className="field" placeholder="https://…" />
-                  </Field>
-                  <button className="btn btn-primary text-sm" type="submit">
-                    Add equipment
-                  </button>
-                </form>
-                <form
-                  className="soft-card space-y-3 rounded-[1.5rem] bg-white p-5"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const fd = new FormData(e.currentTarget);
-                    const nameRu = String(fd.get("nameRu") || "").trim();
-                    if (!nameRu) return;
-                    const next = [
-                      ...(clinic.technologies || []),
-                      {
-                        nameRu,
-                        nameEn: String(fd.get("nameEn") || "") || nameRu,
-                        descriptionRu: String(fd.get("descriptionRu") || ""),
-                        descriptionEn: String(fd.get("descriptionEn") || ""),
-                      },
-                    ];
-                    await save({ technologies: next });
-                    e.currentTarget.reset();
-                  }}
-                >
-                  <div>
-                    <h3 className="font-extrabold">Add a technology</h3>
-                    <p className="mt-1 text-xs text-muted">Treatment methods and approaches the clinic is proud of.</p>
-                  </div>
-                  <Field label="Name (RU) *">
-                    <input name="nameRu" required className="field" placeholder="e.g. лапароскопия" />
-                  </Field>
-                  <Field label="Name (EN)" hint="If empty, the Russian name is used">
-                    <input name="nameEn" className="field" placeholder="For example, laparoscopy" />
-                  </Field>
-                  <Field label="Description">
-                    <input name="descriptionRu" className="field" placeholder="In short, how it helps the patient" />
-                  </Field>
-                  <button className="btn btn-primary text-sm" type="submit">
-                    Add technology
-                  </button>
-                </form>
-                <form
-                  className="soft-card space-y-3 rounded-[1.5rem] bg-white p-5"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const form = e.currentTarget;
-                    const fd = new FormData(form);
-                    let fileUrl: string | null = null;
-                    let imageUrl: string | null = null;
-                    const file = (form.elements.namedItem("file") as HTMLInputElement)?.files?.[0];
-                    const logo = (form.elements.namedItem("logo") as HTMLInputElement)?.files?.[0];
-                    if (file) fileUrl = await onUpload(file);
-                    if (logo) imageUrl = await onUpload(logo);
-                    await addClinicCertificate(clinic.id, {
-                      nameRu: String(fd.get("nameRu")),
-                      nameEn: String(fd.get("nameEn")),
-                      issuerRu: String(fd.get("issuerRu") || ""),
-                      year: fd.get("year") ? Number(fd.get("year")) : null,
-                      receivedAt: String(fd.get("receivedAt") || "") || null,
-                      validUntil: String(fd.get("validUntil") || "") || null,
-                      fileUrl,
-                      imageUrl,
-                    });
-                    form.reset();
-                    await refresh();
-                  }}
-                >
-                  <div>
-                    <h3 className="font-extrabold">Add a certificate</h3>
-                    <p className="mt-1 text-xs text-muted">Licences, accreditations and quality marks.</p>
-                  </div>
-                  <Field label="Name (RU) *">
-                    <input name="nameRu" required className="field" placeholder="e.g. аккредитация JCI" />
-                  </Field>
-                  <Field label="Name (EN) *">
-                    <input name="nameEn" required className="field" placeholder="For example, JCI accreditation" />
-                  </Field>
-                  <Field label="Issued by">
-                    <input name="issuerRu" className="field" placeholder="Organisation" />
-                  </Field>
-                  <Field label="Date issued">
-                    <input name="receivedAt" type="date" className="field" />
-                  </Field>
-                  <Field label="Valid until">
-                    <input name="validUntil" type="date" className="field" />
-                  </Field>
-                  <Field label="Logo or mark" hint="An image shown next to the name">
-                    <input name="logo" type="file" accept="image/*" className="field" />
-                  </Field>
-                  <Field label="Document scan" hint="PDF or photo that patients can open">
-                    <input name="file" type="file" accept="image/*,application/pdf" className="field" />
-                  </Field>
-                  <button className="btn btn-primary text-sm" type="submit">
-                    Add certificate
-                  </button>
-                </form>
-              </div>
-            ) : null}
+
+            <div className="ce-card">
+              <h3>{t({ uz: "Davolash usullari", ru: "Методы и технологии", en: "Treatment methods" })}</h3>
+              {(clinic.technologies || []).length ? (
+                <ul className="ce-items">
+                  {(clinic.technologies || []).map((item) => (
+                    <li key={item.id || item.nameRu}>
+                      <span className="ce-initial"><Sparkle size={18} /></span>
+                      <span className="min-w-0">
+                        <strong>{clang === "en" ? item.nameEn || item.nameRu : item.nameRu || item.nameEn}</strong>
+                        {item.descriptionRu ? <small>{item.descriptionRu}</small> : null}
+                      </span>
+                      {!locked ? (
+                        <button
+                          type="button"
+                          className="ce-icon-btn is-danger"
+                          aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })}
+                          onClick={() => void save({ technologies: (clinic.technologies || []).filter((x) => (x.id || x.nameRu) !== (item.id || item.nameRu)) })}
+                        >
+                          <Trash size={17} />
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="ce-muted">{t({ uz: "Masalan: laparoskopiya, lazer bilan davolash", ru: "Например: лапароскопия, лазерное лечение", en: "e.g. laparoscopy, laser treatment" })}</p>
+              )}
+              {!locked ? (
+                <AddPanel label={t({ uz: "Usul qoʻshish", ru: "Добавить метод", en: "Add a method" })} open={openAdd === "tech"} onOpen={() => setOpenAdd("tech")} onClose={() => setOpenAdd(null)}>
+                  <form
+                    className="ce-grid"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const fd = new FormData(form);
+                      const nameRu = val(fd, "nameRu");
+                      if (!nameRu) return;
+                      await save({ technologies: [...(clinic.technologies || []), { nameRu, nameEn: val(fd, "nameEn") || nameRu, descriptionRu: val(fd, "descriptionRu"), descriptionEn: val(fd, "descriptionEn") }] });
+                      form.reset();
+                      setOpenAdd(null);
+                    }}
+                  >
+                    <F label={t({ uz: "Nomi *", ru: "Название *", en: "Name *" })} lang="ru">
+                      <input name="nameRu" required className="field" placeholder="лапароскопия" />
+                    </F>
+                    <F label={t({ uz: "Nomi", ru: "Название", en: "Name" })} lang="en">
+                      <input name="nameEn" className="field" placeholder="laparoscopy" />
+                    </F>
+                    <F label={t({ uz: "Bemorga qanday foyda beradi", ru: "Чем помогает пациенту", en: "How it helps the patient" })} wide>
+                      <input name="descriptionRu" className="field" />
+                    </F>
+                    <div className="ce-form-foot">
+                      <button className="cab-btn is-ink" type="submit">
+                        {t({ uz: "Qoʻshish", ru: "Добавить", en: "Add" })}
+                      </button>
+                    </div>
+                  </form>
+                </AddPanel>
+              ) : null}
+            </div>
+
+            <div className="ce-card">
+              <h3>{t({ uz: "Sertifikatlar va litsenziyalar", ru: "Сертификаты и лицензии", en: "Certificates and licences" })}</h3>
+              {(clinic.certificates || []).length ? (
+                <ul className="ce-items">
+                  {(clinic.certificates || []).map((item) => (
+                    <li key={item.id}>
+                      {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <span className="ce-initial"><Certificate size={18} /></span>}
+                      <span className="min-w-0">
+                        <strong>{clang === "en" ? item.nameEn || item.nameRu : item.nameRu || item.nameEn}</strong>
+                        <small>
+                          {[item.year ? String(item.year) : "", item.validUntil ? `${t({ uz: "amal qiladi", ru: "действует до", en: "valid until" })} ${item.validUntil}` : ""].filter(Boolean).join(" · ")}
+                          {item.fileUrl ? (
+                            <>
+                              {" "}
+                              <a href={item.fileUrl} target="_blank" rel="noreferrer">
+                                {t({ uz: "faylni ochish", ru: "открыть файл", en: "open file" })}
+                              </a>
+                            </>
+                          ) : null}
+                        </small>
+                      </span>
+                      {!locked ? (
+                        <button type="button" className="ce-icon-btn is-danger" aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} onClick={() => void act(() => deleteClinicCertificate(clinic.id, item.id), { uz: "Oʻchirildi", ru: "Удалено", en: "Deleted" })}>
+                          <Trash size={17} />
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="ce-muted">{t({ uz: "Litsenziya, akkreditatsiya, sifat belgilari", ru: "Лицензии, аккредитации, знаки качества", en: "Licences, accreditations, quality marks" })}</p>
+              )}
+              {!locked ? (
+                <AddPanel label={t({ uz: "Sertifikat qoʻshish", ru: "Добавить сертификат", en: "Add a certificate" })} open={openAdd === "cert"} onOpen={() => setOpenAdd("cert")} onClose={() => setOpenAdd(null)}>
+                  <form
+                    className="ce-grid"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const fd = new FormData(form);
+                      const file = (form.elements.namedItem("file") as HTMLInputElement)?.files?.[0];
+                      const logo = (form.elements.namedItem("logo") as HTMLInputElement)?.files?.[0];
+                      const nameRu = val(fd, "nameRu");
+                      const ok = await act(async () => {
+                        const fileUrl = file ? await uploadCabinetFile(file) : null;
+                        const imageUrl = logo ? await uploadCabinetFile(logo) : null;
+                        await addClinicCertificate(clinic.id, {
+                          nameRu,
+                          nameEn: val(fd, "nameEn") || nameRu,
+                          issuerRu: val(fd, "issuerRu"),
+                          year: null,
+                          receivedAt: opt(fd, "receivedAt"),
+                          validUntil: opt(fd, "validUntil"),
+                          fileUrl,
+                          imageUrl,
+                        });
+                      }, { uz: "Sertifikat qoʻshildi", ru: "Сертификат добавлен", en: "Certificate added" });
+                      if (ok) {
+                        form.reset();
+                        setOpenAdd(null);
+                      }
+                    }}
+                  >
+                    <F label={t({ uz: "Nomi *", ru: "Название *", en: "Name *" })} lang="ru">
+                      <input name="nameRu" required className="field" placeholder="аккредитация JCI" />
+                    </F>
+                    <F label={t({ uz: "Nomi", ru: "Название", en: "Name" })} lang="en">
+                      <input name="nameEn" className="field" placeholder="JCI accreditation" />
+                    </F>
+                    <F label={t({ uz: "Kim bergan", ru: "Кем выдан", en: "Issued by" })}>
+                      <input name="issuerRu" className="field" />
+                    </F>
+                    <F label={t({ uz: "Berilgan sana", ru: "Дата выдачи", en: "Date issued" })}>
+                      <input name="receivedAt" type="date" className="field" />
+                    </F>
+                    <F label={t({ uz: "Amal qilish muddati", ru: "Действует до", en: "Valid until" })}>
+                      <input name="validUntil" type="date" className="field" />
+                    </F>
+                    <F label={t({ uz: "Belgisi (rasm)", ru: "Значок (картинка)", en: "Mark (image)" })}>
+                      <input name="logo" type="file" accept="image/*" className="field" />
+                    </F>
+                    <F label={t({ uz: "Hujjat nusxasi (PDF yoki rasm)", ru: "Скан документа (PDF или фото)", en: "Document scan (PDF or photo)" })} wide>
+                      <input name="file" type="file" accept="image/*,application/pdf" className="field" />
+                    </F>
+                    <div className="ce-form-foot">
+                      <button className="cab-btn is-ink" type="submit">
+                        {t({ uz: "Qoʻshish", ru: "Добавить", en: "Add" })}
+                      </button>
+                    </div>
+                  </form>
+                </AddPanel>
+              ) : null}
+            </div>
+            {pager}
           </div>
         ) : null}
 
         {section === "contacts" ? (
           <form
-            className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6"
+            className="ce-form"
+            // A required Russian text that is hidden behind the English switch: show the Russian texts.
+            onInvalidCapture={() => setClang("ru")}
             onInput={(e) => queueDraftAutosave(e.currentTarget)}
             onSubmit={async (e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
               await save({
                 addressRu: clinicAddressRu,
-                addressEn: String(fd.get("addressEn")),
+                addressEn: val(fd, "addressEn") || clinicAddressRu,
                 lat: clinicCoords.lat,
                 lng: clinicCoords.lng,
-                phone: String(fd.get("phone")),
-                email: String(fd.get("email")),
-                website: String(fd.get("website") || "") || null,
-                whatsapp: String(fd.get("whatsapp") || "") || null,
-                telegram: String(fd.get("telegram") || "") || null,
-                instagram: String(fd.get("instagram") || "") || null,
-                youtube: String(fd.get("youtube") || "") || null,
+                phone: val(fd, "phone"),
+                email: val(fd, "email"),
+                website: opt(fd, "website"),
+                whatsapp: opt(fd, "whatsapp"),
+                telegram: opt(fd, "telegram"),
+                instagram: opt(fd, "instagram"),
+                youtube: opt(fd, "youtube"),
                 socials: socials.filter((item) => item.label.trim() && item.url.trim()),
                 responseHours: Number(fd.get("responseHours") || 24),
                 languages,
               });
             }}
           >
-            <h2 className="text-xl font-extrabold">Contacts</h2>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Address (RU)">
-                <div className="space-y-1.5">
-                  <input
-                    name="addressRu"
-                    required
-                    className="field"
-                    value={clinicAddressRu}
-                    disabled={locked}
-                    onChange={(event) => setClinicAddressRu(event.target.value)}
-                  />
-                  <AddressMapSearchButton
-                    address={clinicAddressRu.trim() ? `${clinicAddressRu}, ${displayCity(clinic.city)}` : clinicAddressRu}
-                    disabled={locked}
-                    onFound={({ lat, lng }) => setClinicCoords({ lat, lng })}
-                  />
-                </div>
-              </Field>
-              <Field label="Address (EN)">
-                <input name="addressEn" required className="field" defaultValue={clinic.addressEn} disabled={locked} />
-              </Field>
-              <div className="space-y-2 md:col-span-2">
-                <p className="text-sm font-bold">Clinic location on the map <span className="font-medium text-muted">(optional)</span></p>
-                <p className="text-sm text-muted">Click the map or drag the pin. Changes are saved with the “Save” button.</p>
-                <BranchMap
-                  mode={locked ? "view" : "pick"}
-                  lat={clinicCoords.lat}
-                  lng={clinicCoords.lng}
-                  onPick={({ lat, lng }) => setClinicCoords({ lat, lng })}
-                />
-                <p className="text-xs text-muted">
-                  {clinicCoords.lat != null && clinicCoords.lng != null
-                    ? `Chosen: ${clinicCoords.lat.toFixed(6)}, ${clinicCoords.lng.toFixed(6)}`
-                    : "No location chosen yet"}
-                </p>
+            <div className="ce-card">
+              <h3>{t({ uz: "Manzil", ru: "Адрес", en: "Address" })}</h3>
+              <div className="ce-grid">
+                <F label={t({ uz: "Manzil", ru: "Адрес", en: "Address" })} lang="ru" wide>
+                  <input name="addressRu" required className="field" value={clinicAddressRu} disabled={locked} onChange={(event) => setClinicAddressRu(event.target.value)} />
+                </F>
+                <F label={t({ uz: "Manzil", ru: "Адрес", en: "Address" })} lang="en" wide>
+                  {input("addressEn", clinic.addressEn)}
+                </F>
               </div>
-              <Field label="Phone">
-                <input name="phone" required className="field" defaultValue={clinic.phone} disabled={locked} />
-              </Field>
-              <Field label="Email">
-                <input name="email" type="email" required className="field" defaultValue={clinic.email} disabled={locked} />
-              </Field>
-              <Field label="Website">
-                <input name="website" className="field" defaultValue={clinic.website || ""} disabled={locked} />
-              </Field>
-              <Field label="WhatsApp">
-                <input name="whatsapp" className="field" defaultValue={clinic.whatsapp || ""} disabled={locked} />
-              </Field>
-              <Field label="Telegram">
-                <input name="telegram" className="field" defaultValue={clinic.telegram || ""} disabled={locked} />
-              </Field>
-              <Field label="Instagram">
-                <input name="instagram" className="field" defaultValue={clinic.instagram || ""} disabled={locked} />
-              </Field>
-              <Field label="YouTube">
-                <input name="youtube" className="field" defaultValue={clinic.youtube || ""} disabled={locked} />
-              </Field>
-              <div className="space-y-2 md:col-span-2">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-bold">Other social networks</span>
-                  {!locked ? <button type="button" className="btn btn-ghost text-sm" onClick={() => setSocials((items) => [...items, { label: "", url: "" }])}>Add</button> : null}
-                </div>
-                {socials.map((item, index) => (
-                  <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
-                    <input className="field" value={item.label} disabled={locked} aria-label="Social network name" placeholder="Name" onChange={(event) => setSocials((items) => items.map((current, i) => i === index ? { ...current, label: event.target.value } : current))} />
-                    <input className="field" value={item.url} disabled={locked} aria-label="Social network link" placeholder="Link" onChange={(event) => setSocials((items) => items.map((current, i) => i === index ? { ...current, url: event.target.value } : current))} />
-                    {!locked ? <button type="button" className="text-sm font-bold text-danger" aria-label="Remove social network" onClick={() => setSocials((items) => items.filter((_, i) => i !== index))}>Remove</button> : null}
-                  </div>
-                ))}
-              </div>
-              <Field label="Reply time (h)">
-                <input
-                  name="responseHours"
-                  type="number"
-                  min={1}
-                  max={168}
-                  className="field"
-                  defaultValue={clinic.responseHours}
-                  disabled={locked}
-                />
-              </Field>
+              <AddressMapSearchButton address={clinicAddressRu.trim() ? `${clinicAddressRu}, ${displayCity(clinic.city)}` : clinicAddressRu} disabled={locked} onFound={({ lat, lng }) => setClinicCoords({ lat, lng })} />
+              <p className="ce-muted">{t({ uz: "Xaritani bosing yoki belgini suring — bemorlar sizni shu nuqtada koʻradi.", ru: "Нажмите на карту или передвиньте метку — здесь пациенты увидят клинику.", en: "Click the map or drag the pin: patients see the clinic here." })}</p>
+              <BranchMap mode={locked ? "view" : "pick"} lat={clinicCoords.lat} lng={clinicCoords.lng} onPick={({ lat, lng }) => setClinicCoords({ lat, lng })} />
             </div>
-            <fieldset disabled={locked}>
-              <legend className="text-sm font-bold">Languages</legend>
-              <div className="mt-2 flex flex-wrap gap-3">
-                {LANGS.map((code) => (
-                  <label key={code} className="flex items-center gap-2 text-sm font-semibold">
-                    <input
-                      type="checkbox"
-                      checked={languages.includes(code)}
-                      onChange={(e) =>
-                        setLanguages((prev) =>
-                          e.target.checked ? [...prev, code] : prev.filter((x) => x !== code),
-                        )
-                      }
-                    />
-                    {code}
-                  </label>
-                ))}
+            <div className="ce-card">
+              <h3>{t({ uz: "Telefon va internet", ru: "Телефон и интернет", en: "Phone and web" })}</h3>
+              <div className="ce-grid">
+                <F label={t({ uz: "Telefon", ru: "Телефон", en: "Phone" })}>{input("phone", clinic.phone, { required: true, type: "tel", placeholder: "+998 90 123 45 67" })}</F>
+                <F label="Email">{input("email", clinic.email, { required: true, type: "email" })}</F>
+                <F label={t({ uz: "Sayt", ru: "Сайт", en: "Website" })}>{input("website", clinic.website, { placeholder: "https://" })}</F>
+                <F label={t({ uz: "Javob berish vaqti, soat", ru: "Время ответа, часов", en: "Reply time, hours" })} hint={t({ uz: "Katalogda «~12 soatda javob» deb chiqadi", ru: "В каталоге: «Ответ ~12 ч»", en: "Shown in the catalog as “Reply ~12 h”" })}>
+                  {input("responseHours", clinic.responseHours, { type: "number", min: 1, max: 168 })}
+                </F>
               </div>
-            </fieldset>
-            <FormActions locked={locked} saving={saving} onContinue={markContinue} savedAt={draftSavedAt} />
+            </div>
+            <div className="ce-card">
+              <h3>{t({ uz: "Messenjer va ijtimoiy tarmoqlar", ru: "Мессенджеры и соцсети", en: "Messengers and social media" })}</h3>
+              <div className="ce-grid">
+                <F label="WhatsApp">
+                  <span className="ce-icon-field">
+                    <WhatsappLogo size={20} weight="fill" className="is-wa" />
+                    {input("whatsapp", clinic.whatsapp, { placeholder: "+998 90 123 45 67" })}
+                  </span>
+                </F>
+                <F label="Telegram">
+                  <span className="ce-icon-field">
+                    <TelegramLogo size={20} weight="fill" className="is-tg" />
+                    {input("telegram", clinic.telegram, { placeholder: "@clinic" })}
+                  </span>
+                </F>
+                <F label="Instagram">
+                  <span className="ce-icon-field">
+                    <InstagramLogo size={20} />
+                    {input("instagram", clinic.instagram, { placeholder: "@clinic" })}
+                  </span>
+                </F>
+                <F label="YouTube">
+                  <span className="ce-icon-field">
+                    <YoutubeLogo size={20} />
+                    {input("youtube", clinic.youtube, { placeholder: "https://youtube.com/…" })}
+                  </span>
+                </F>
+              </div>
+              {socials.map((item, i) => (
+                <div key={i} className="ce-row">
+                  <input className="field" value={item.label} disabled={locked} placeholder={t({ uz: "Tarmoq nomi", ru: "Название сети", en: "Network name" })} onChange={(event) => setSocials((items) => items.map((cur, j) => (j === i ? { ...cur, label: event.target.value } : cur)))} />
+                  <input className="field" value={item.url} disabled={locked} placeholder={t({ uz: "Havola", ru: "Ссылка", en: "Link" })} onChange={(event) => setSocials((items) => items.map((cur, j) => (j === i ? { ...cur, url: event.target.value } : cur)))} />
+                  {!locked ? (
+                    <button type="button" className="ce-icon-btn is-danger" aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} onClick={() => setSocials((items) => items.filter((_, j) => j !== i))}>
+                      <Trash size={17} />
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+              {!locked ? (
+                <button type="button" className="ce-link" onClick={() => setSocials((items) => [...items, { label: "", url: "" }])}>
+                  <Plus size={16} weight="bold" />
+                  {t({ uz: "Boshqa tarmoq qoʻshish", ru: "Добавить другую сеть", en: "Add another network" })}
+                </button>
+              ) : null}
+            </div>
+            <div className="ce-card">
+              <h3>{t({ uz: "Xodimlar qaysi tillarda gaplashadi", ru: "На каких языках говорит персонал", en: "Languages your staff speak" })}</h3>
+              <div className="ce-langs">
+                {LANG_NAMES.map(({ code, name }) => {
+                  const on = languages.includes(code);
+                  return (
+                    <button key={code} type="button" className={`ce-spec${on ? " is-on" : ""}`} aria-pressed={on} disabled={locked} onClick={() => setLanguages((items) => (on ? items.filter((x) => x !== code) : [...items, code]))}>
+                      {on ? <CheckCircle size={20} weight="fill" /> : <Circle size={20} />}
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {saveBar()}
           </form>
         ) : null}
 
         {section === "photos" ? (
-          <div className="space-y-4">
-            <div className="soft-card rounded-[1.5rem] bg-white p-6">
-              <h2 className="text-xl font-extrabold">Photos</h2>
-              <p className="mt-1 text-sm text-muted">
-                The first photo is the cover of the public page. Reorder with the arrows or make
-                any photo the cover.
-              </p>
-              {(clinic.photos || []).length ? (
-              <div className="ws-photos mt-5">
-                {(clinic.photos || []).map((photo, index) => (
-                  <div key={photo.id} className="ws-photo">
-                    <div className="ws-photo-img">
+          <div className="ce-form">
+            <p className="ce-lead">{t({ uz: "Birinchi rasm — sahifa muqovasi. Bino, qabulxona va xonalar rasmlari boʻlgan klinikalarni koʻproq tanlashadi.", ru: "Первое фото — обложка страницы. Клиники с фото фасада, холла и кабинетов выбирают чаще.", en: "The first photo is the page cover. Clinics with photos of the building, lobby and rooms are chosen more often." })}</p>
+            {!locked ? (
+              <div className="ce-upload">
+                <F label={t({ uz: "Rasmda nima bor", ru: "Что на фото", en: "What the photo shows" })}>
+                  <select className="field" value={photoCat} onChange={(e) => setPhotoCat(e.target.value)}>
+                    {PHOTO_CATS.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {t(c.label)}
+                      </option>
+                    ))}
+                  </select>
+                </F>
+                <label className={`ce-drop${photoBusy ? " is-busy" : ""}`}>
+                  <UploadSimple size={26} />
+                  <strong>{photoBusy ? t({ uz: "Yuklanmoqda…", ru: "Загружаем…", en: "Uploading…" }) : t({ uz: "Rasm yuklash", ru: "Загрузить фото", en: "Upload photos" })}</strong>
+                  <small>{t({ uz: "JPG, PNG yoki WEBP · bir nechtasini birdan tanlash mumkin", ru: "JPG, PNG или WEBP · можно выбрать несколько", en: "JPG, PNG or WEBP · you can pick several" })}</small>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    disabled={photoBusy}
+                    onChange={async (e) => {
+                      const input = e.target;
+                      const files = Array.from(input.files || []);
+                      if (!files.length) return;
+                      setPhotoBusy(true);
+                      await act(async () => {
+                        for (const file of files) {
+                          const url = await uploadCabinetFile(file);
+                          await addClinicPhoto(clinic.id, { url, category: photoCat, altRu: "" });
+                        }
+                      }, { uz: "Rasm qoʻshildi", ru: "Фото добавлено", en: "Photo added" });
+                      setPhotoBusy(false);
+                      input.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+            ) : null}
+            {(clinic.photos || []).length ? (
+              <div className="ce-photos">
+                {(clinic.photos || []).map((photo, i) => (
+                  <figure key={photo.id} className="ce-photo-item">
+                    <div className="ce-photo-img">
                       <img src={photo.url} alt={photo.altRu || ""} loading="lazy" />
-                      {index === 0 ? <b>Cover</b> : null}
+                      {i === 0 ? <b>{t({ uz: "Muqova", ru: "Обложка", en: "Cover" })}</b> : null}
                     </div>
-                    <div className="ws-photo-meta">
-                      <span className="truncate">{photoCategoryLabel(photo.category)}</span>
-                      <span className="text-xs font-semibold text-muted">#{index + 1}</span>
-                    </div>
+                    <figcaption>{t(PHOTO_CATS.find((c) => c.value === photo.category)?.label ?? { uz: "Boshqa", ru: "Другое", en: "Other" })}</figcaption>
                     {!locked ? (
-                      <div className="ws-photo-tools">
-                        <button
-                          type="button"
-                          className="ws-mini"
-                          disabled={index === 0}
-                          title="Move up"
-                          aria-label="Move up"
-                          onClick={async () => {
-                            const ids = (clinic.photos || []).map((p) => p.id);
-                            const next = [...ids];
-                            [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                            await reorderClinicPhotos(clinic.id, next);
-                            await refresh();
-                          }}
-                        >
-                          <WsIcon name="up" size={15} />
+                      <div className="ce-photo-tools">
+                        <button type="button" disabled={i === 0} title={t({ uz: "Oldinga", ru: "Выше", en: "Move up" })} aria-label={t({ uz: "Oldinga", ru: "Выше", en: "Move up" })} onClick={() => {
+                          const ids = (clinic.photos || []).map((p) => p.id);
+                          [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+                          void act(() => reorderClinicPhotos(clinic.id, ids));
+                        }}>
+                          <ArrowUp size={16} />
                         </button>
-                        <button
-                          type="button"
-                          className="ws-mini"
-                          disabled={index >= (clinic.photos?.length || 0) - 1}
-                          title="Move down"
-                          aria-label="Move down"
-                          onClick={async () => {
-                            const ids = (clinic.photos || []).map((p) => p.id);
-                            const next = [...ids];
-                            [next[index], next[index + 1]] = [next[index + 1], next[index]];
-                            await reorderClinicPhotos(clinic.id, next);
-                            await refresh();
-                          }}
-                        >
-                          <WsIcon name="down" size={15} />
+                        <button type="button" disabled={i >= (clinic.photos?.length || 0) - 1} title={t({ uz: "Orqaga", ru: "Ниже", en: "Move down" })} aria-label={t({ uz: "Orqaga", ru: "Ниже", en: "Move down" })} onClick={() => {
+                          const ids = (clinic.photos || []).map((p) => p.id);
+                          [ids[i], ids[i + 1]] = [ids[i + 1], ids[i]];
+                          void act(() => reorderClinicPhotos(clinic.id, ids));
+                        }}>
+                          <ArrowDown size={16} />
                         </button>
-                        {index !== 0 ? (
-                          <button
-                            type="button"
-                            className="ws-mini"
-                            title="Make cover"
-                            aria-label="Make cover"
-                            onClick={async () => {
-                              await setClinicMainPhoto(clinic.id, photo.id);
-                              await refresh();
-                              setMessage("Cover updated");
-                            }}
-                          >
-                            <WsIcon name="star" size={15} />
+                        {i !== 0 ? (
+                          <button type="button" title={t({ uz: "Muqova qilish", ru: "Сделать обложкой", en: "Make cover" })} aria-label={t({ uz: "Muqova qilish", ru: "Сделать обложкой", en: "Make cover" })} onClick={() => void act(() => setClinicMainPhoto(clinic.id, photo.id), { uz: "Muqova yangilandi", ru: "Обложка обновлена", en: "Cover updated" })}>
+                            <Star size={16} />
                           </button>
                         ) : null}
-                        <label className="ws-mini" title="Replace file" aria-label="Replace file">
-                          <WsIcon name="swap" size={15} />
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              const url = await onUpload(file);
-                              await replaceClinicPhoto(clinic.id, photo.id, { url });
-                              await refresh();
-                              setMessage("Photo replaced");
-                              e.target.value = "";
-                            }}
-                          />
+                        <label title={t({ uz: "Almashtirish", ru: "Заменить", en: "Replace" })} aria-label={t({ uz: "Almashtirish", ru: "Заменить", en: "Replace" })}>
+                          <ArrowsClockwise size={16} />
+                          <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                            const target = e.target;
+                            const file = target.files?.[0];
+                            if (!file) return;
+                            await act(async () => replaceClinicPhoto(clinic.id, photo.id, { url: await uploadCabinetFile(file) }), { uz: "Rasm almashtirildi", ru: "Фото заменено", en: "Photo replaced" });
+                            target.value = "";
+                          }} />
                         </label>
-                        <button
-                          type="button"
-                          className="ws-mini is-danger ml-auto"
-                          title="Delete photo"
-                          aria-label="Delete photo"
-                          onClick={async () => {
-                            if (!window.confirm("Delete this photo?")) return;
-                            await deleteClinicPhoto(clinic.id, photo.id);
-                            await refresh();
-                          }}
-                        >
-                          <WsIcon name="trash" size={15} />
+                        <button type="button" className="is-danger" title={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} onClick={() => {
+                          if (!window.confirm(t({ uz: "Rasmni oʻchirasizmi?", ru: "Удалить фото?", en: "Delete this photo?" }))) return;
+                          void act(() => deleteClinicPhoto(clinic.id, photo.id));
+                        }}>
+                          <Trash size={16} />
                         </button>
                       </div>
                     ) : null}
-                  </div>
+                  </figure>
                 ))}
               </div>
-              ) : (
-                <p className="mt-4 rounded-2xl bg-paper px-4 py-3 text-sm text-muted">No photos yet. Add the facade, the lobby and the rooms: clinics with photos are chosen more often.</p>
-              )}
-            </div>
-            {!locked ? (
-              <form
-                className="soft-card space-y-3 rounded-[1.5rem] bg-white p-6"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const fd = new FormData(e.currentTarget);
-                  const file = (e.currentTarget.elements.namedItem("file") as HTMLInputElement)
-                    ?.files?.[0];
-                  if (!file) return;
-                  const url = await onUpload(file);
-                  await addClinicPhoto(clinic.id, {
-                    url,
-                    category: String(fd.get("category") || "other"),
-                    altRu: String(fd.get("altRu") || ""),
-                  });
-                  e.currentTarget.reset();
-                  await refresh();
-                  setMessage("Photo added");
-                }}
-              >
-                <div>
-                  <h3 className="font-extrabold">Add a photo</h3>
-                  <p className="mt-1 text-sm text-muted">
-                    Choose what the photo shows, add a caption and the file. A new photo goes to the end of the list; the star button makes it the cover.
-                  </p>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="What is in the photo">
-                    <select name="category" className="field" defaultValue="other">
-                      {PHOTO_CATS.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Caption" hint="Optional">
-                    <input name="altRu" className="field" placeholder="e.g. вход в клинику" />
-                  </Field>
-                </div>
-                <Field label="File" hint="JPG, PNG or WEBP. A landscape photo at least 1200 px wide works best.">
-                  <input name="file" type="file" accept="image/*" required className="field" />
-                </Field>
-                <button className="btn btn-primary text-sm" type="submit">
-                  Upload photo
-                </button>
-              </form>
-            ) : null}
+            ) : (
+              <p className="ce-empty">{t({ uz: "Hali rasm yoʻq", ru: "Фото пока нет", en: "No photos yet" })}</p>
+            )}
+            {pager}
           </div>
         ) : null}
 
         {section === "extra" ? (
           <form
-            className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6"
+            className="ce-form"
+            // A required Russian text that is hidden behind the English switch: show the Russian texts.
+            onInvalidCapture={() => setClang("ru")}
             onInput={(e) => queueDraftAutosave(e.currentTarget)}
             onSubmit={async (e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
               await save({
-                whyChooseRu: String(fd.get("whyChooseRu") || "") || null,
-                whyChooseEn: String(fd.get("whyChooseEn") || "") || null,
-                popularServicesRu: String(fd.get("popularServicesRu") || "") || null,
-                popularServicesEn: String(fd.get("popularServicesEn") || "") || null,
-                developmentPlansRu: String(fd.get("developmentPlansRu") || "") || null,
-                developmentPlansEn: String(fd.get("developmentPlansEn") || "") || null,
+                whyChooseRu: opt(fd, "whyChooseRu"),
+                whyChooseEn: opt(fd, "whyChooseEn"),
+                popularServicesRu: opt(fd, "popularServicesRu"),
+                popularServicesEn: opt(fd, "popularServicesEn"),
+                developmentPlansRu: opt(fd, "developmentPlansRu"),
+                developmentPlansEn: opt(fd, "developmentPlansEn"),
                 medicalTourism: fd.get("medicalTourism") === "on",
-                medicalTourismRu: String(fd.get("medicalTourismRu") || "") || null,
-                medicalTourismEn: String(fd.get("medicalTourismEn") || "") || null,
+                medicalTourismRu: opt(fd, "medicalTourismRu"),
+                medicalTourismEn: opt(fd, "medicalTourismEn"),
               });
             }}
           >
-            <h2 className="text-xl font-extrabold">Extra</h2>
-            <Field label="Why patients choose it (RU)">
-              <textarea name="whyChooseRu" rows={3} className="field" defaultValue={clinic.whyChooseRu || ""} disabled={locked} />
-            </Field>
-            <Field label="Why patients choose it (EN)">
-              <textarea name="whyChooseEn" rows={3} className="field" defaultValue={clinic.whyChooseEn || ""} disabled={locked} />
-            </Field>
-            <Field label="Popular services (RU)">
-              <textarea name="popularServicesRu" rows={2} className="field" defaultValue={clinic.popularServicesRu || ""} disabled={locked} />
-            </Field>
-            <Field label="Popular services (EN)">
-              <textarea name="popularServicesEn" rows={2} className="field" defaultValue={clinic.popularServicesEn || ""} disabled={locked} />
-            </Field>
-            <Field label="Development plans (RU)">
-              <textarea name="developmentPlansRu" rows={2} className="field" defaultValue={clinic.developmentPlansRu || ""} disabled={locked} />
-            </Field>
-            <Field label="Development plans (EN)">
-              <textarea name="developmentPlansEn" rows={2} className="field" defaultValue={clinic.developmentPlansEn || ""} disabled={locked} />
-            </Field>
-            <label className="flex items-center gap-2 text-sm font-bold">
-              <input
-                type="checkbox"
-                name="medicalTourism"
-                defaultChecked={clinic.medicalTourism}
-                disabled={locked}
-              />
-              Medical tourism
+            <F label={t({ uz: "Nega bemorlar sizni tanlaydi", ru: "Почему пациенты выбирают вас", en: "Why patients choose you" })} lang="ru">{text("whyChooseRu", clinic.whyChooseRu)}</F>
+            <F label={t({ uz: "Nega bemorlar sizni tanlaydi", ru: "Почему пациенты выбирают вас", en: "Why patients choose you" })} lang="en">{text("whyChooseEn", clinic.whyChooseEn)}</F>
+            <F label={t({ uz: "Mashhur xizmatlar", ru: "Популярные услуги", en: "Popular services" })} hint={t({ uz: "Har biri yangi qatordan", ru: "Каждая с новой строки", en: "One per line" })} lang="ru">{text("popularServicesRu", clinic.popularServicesRu)}</F>
+            <F label={t({ uz: "Mashhur xizmatlar", ru: "Популярные услуги", en: "Popular services" })} hint={t({ uz: "Har biri yangi qatordan", ru: "Каждая с новой строки", en: "One per line" })} lang="en">{text("popularServicesEn", clinic.popularServicesEn)}</F>
+            <F label={t({ uz: "Rivojlanish rejalari", ru: "Планы развития", en: "Development plans" })} lang="ru">{text("developmentPlansRu", clinic.developmentPlansRu, 2)}</F>
+            <F label={t({ uz: "Rivojlanish rejalari", ru: "Планы развития", en: "Development plans" })} lang="en">{text("developmentPlansEn", clinic.developmentPlansEn, 2)}</F>
+            <label className="ce-toggle">
+              <input type="checkbox" name="medicalTourism" defaultChecked={clinic.medicalTourism} disabled={locked} />
+              <span>
+                <strong>{t({ uz: "Chet ellik bemorlarni qabul qilamiz", ru: "Принимаем иностранных пациентов", en: "We welcome patients from abroad" })}</strong>
+                <small>{t({ uz: "Tibbiy turizm: kutib olish, tarjimon, mehmonxona", ru: "Медицинский туризм: встреча, переводчик, гостиница", en: "Medical tourism: pick-up, interpreter, hotel" })}</small>
+              </span>
             </label>
-            <Field label="Medical tourism description (RU)">
-              <textarea name="medicalTourismRu" rows={2} className="field" defaultValue={clinic.medicalTourismRu || ""} disabled={locked} />
-            </Field>
-            <Field label="Medical tourism description (EN)">
-              <textarea name="medicalTourismEn" rows={2} className="field" defaultValue={clinic.medicalTourismEn || ""} disabled={locked} />
-            </Field>
-            <FormActions locked={locked} saving={saving} onContinue={markContinue} savedAt={draftSavedAt} />
+            <F label={t({ uz: "Chet elliklar uchun nimalar bor", ru: "Что есть для иностранцев", en: "What you offer patients from abroad" })} lang="ru">{text("medicalTourismRu", clinic.medicalTourismRu, 2)}</F>
+            <F label={t({ uz: "Chet elliklar uchun nimalar bor", ru: "Что есть для иностранцев", en: "What you offer patients from abroad" })} lang="en">{text("medicalTourismEn", clinic.medicalTourismEn, 2)}</F>
+            {saveBar(false)}
           </form>
         ) : null}
 
         {section === "preview" ? <ClinicPreview clinic={clinic} /> : null}
-
-        {section === "branches" ? (
-          <div className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6">
-            <h2 className="text-xl font-extrabold">Branches</h2>
-            <p className="text-sm text-muted">
-              Review needs at least one branch with an address and a phone.
-            </p>
-            {(clinic.branches || []).length === 0 ? (
-              <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm">No branches added yet.</p>
-            ) : (
-              <ul className="space-y-2">
-                {clinic.branches!.map((b) => (
-                  <li
-                    key={b.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-sm"
-                  >
-                    <div>
-                      <p className="font-extrabold">{b.nameRu || b.nameEn}</p>
-                      <p className="text-muted">
-                        {b.city}
-                        {b.phone ? ` · ${b.phone}` : ""}
-                        {b.addressRu ? ` · ${b.addressRu}` : ""}
-                      </p>
-                    </div>
-                    <a
-                      href={`/cabinet/clinics/${clinic.id}/branches/${b.id}`}
-                      className="font-bold text-primary"
-                    >
-                      Edit
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <a
-              href={`/cabinet/clinics/${clinic.id}/branches`}
-              className="btn btn-primary inline-flex text-sm"
-            >
-              Manage branches
-            </a>
-          </div>
-        ) : null}
-
-        {section === "moderation" ? (
-          <div className="soft-card space-y-4 rounded-[1.5rem] bg-white p-6">
-            <h2 className="text-xl font-extrabold">Before review</h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-              <li>Check the name, logo and description</li>
-              <li>Choose the specialties</li>
-              <li>Add at least one branch with an address and a phone</li>
-              <li>Open “Preview” and compare it with the public page</li>
-              <li>The “Send for review” button is at the top of the clinic page</li>
-            </ul>
-            {clinic.moderatorNote ? (
-              <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
-                Moderator comment: {clinic.moderatorNote}
-              </p>
-            ) : null}
-            <p className="text-sm font-semibold text-muted">Current status: {STATUS_LABELS[clinic.status] || clinic.status}</p>
-          </div>
-        ) : null}
-
-        {!FORM_SECTIONS.has(section) ? (
-          <div className="wz-pager">
-            {prevStep ? (
-              <button type="button" className="ws-pill" onClick={() => pickSection(prevStep.id)}>
-                <span className="inline-flex -scale-x-100"><ArrowIcon size={15} /></span>
-                {prevStep.label}
-              </button>
-            ) : <span />}
-            {nextStep ? (
-              <button type="button" className="ws-pill is-ink" onClick={() => pickSection(nextStep.id)}>
-                Next: {nextStep.label}
-                <ArrowIcon size={15} />
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
       </div>
     </div>
   );

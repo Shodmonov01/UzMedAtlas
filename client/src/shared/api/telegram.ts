@@ -25,6 +25,10 @@ export async function inviteStaff(id: string) { return (await api.post<Invite>(`
 export type Delivery = { id: string; status: string; attempts: number; lastError: string | null; createdAt: string };
 export async function deliveryStatus() { return (await api.get<{ counts: Record<string, number>; items: Delivery[] }>("/api/admin/telegram/deliveries")).data; }
 export async function retryDelivery(id: string) { await api.post(`/api/admin/telegram/deliveries/${id}/retry`); }
+/** The clinic's own Telegram invitation, made from its cabinet. */
+export async function ownerTelegramInvite(clinicId: string) {
+  return (await api.post<Invite>(`/api/cabinet/clinics/${clinicId}/telegram/invite`)).data;
+}
 export async function ownerTelegramStatus() {
   return (await api.get<{ items: { clinicId: string; name: string; connection: { displayName: string; username: string | null } | null }[] }>("/api/cabinet/telegram")).data.items;
 }

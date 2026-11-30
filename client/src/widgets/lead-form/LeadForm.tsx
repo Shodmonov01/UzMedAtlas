@@ -89,6 +89,9 @@ export function LeadForm({ clinicSlug, clinicName, defaultSymptoms, responseHour
   // native select, whose phone dialog is big and plain; each writes its value into a hidden field of the form.
   const [country, setCountry] = useState("Uzbekistan");
   const [contactMethod, setContactMethod] = useState("whatsapp");
+  // The Telegram number follows the phone until the patient changes it (their Telegram may use another number).
+  const [phone, setPhone] = useState("+998");
+  const [telegramPhone, setTelegramPhone] = useState<string | null>(null);
   const [arrivalType, setArrivalType] = useState("undecided");
   const [preferredHours, setPreferredHours] = useState("anytime");
   const checker = useMemo(() => readCheckerMeta(), []);
@@ -164,6 +167,8 @@ export function LeadForm({ clinicSlug, clinicName, defaultSymptoms, responseHour
               phone: String(fd.get("phone") || ""),
               email: String(fd.get("email") || "") || null,
               contactMethod: String(fd.get("contactMethod") || "whatsapp") as LeadPayload["contactMethod"],
+              telegramUsername: contactMethod === "telegram" ? String(fd.get("telegramUsername") || "").trim() || null : null,
+              telegramPhone: contactMethod === "telegram" ? String(fd.get("telegramPhone") || "").trim() || null : null,
               arrivalType: String(fd.get("arrivalType") || "undecided") as LeadPayload["arrivalType"],
               medicalNeed: String(fd.get("medicalNeed") || "") || null,
               symptoms: symptoms || null,
@@ -180,13 +185,26 @@ export function LeadForm({ clinicSlug, clinicName, defaultSymptoms, responseHour
             };
             await submitClinicLead(clinicSlug, payload);
             setDone(true);
-          } catch {
+          } catch (err) {
+            const code = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
             setError(
-              t({
-                ru: "Не удалось отправить. Проверьте телефон в формате +998…",
-                uz: "Yuborib boʻlmadi. Telefonni +998… formatida tekshiring",
-                en: "Could not send. Check the phone number, e.g. +998…",
-              }),
+              code === "invalid_telegram"
+                ? t({
+                    ru: "Проверьте username в Telegram: латиница, цифры и _, например @ivan_petrov",
+                    uz: "Telegram username'ni tekshiring: lotin harflari, raqam va _, masalan @aziz_karimov",
+                    en: "Check the Telegram username: Latin letters, digits and _, e.g. @john_smith",
+                  })
+                : code === "invalid_telegram_phone"
+                  ? t({
+                      ru: "Проверьте номер Telegram в формате +998…",
+                      uz: "Telegram raqamini +998… formatida tekshiring",
+                      en: "Check the Telegram number, e.g. +998…",
+                    })
+                  : t({
+                    ru: "Не удалось отправить. Проверьте телефон в формате +998…",
+                    uz: "Yuborib boʻlmadi. Telefonni +998… formatida tekshiring",
+                    en: "Could not send. Check the phone number, e.g. +998…",
+                  }),
             );
           } finally {
             setLoading(false);
@@ -202,7 +220,7 @@ export function LeadForm({ clinicSlug, clinicName, defaultSymptoms, responseHour
         </label>
         <label>
           {t({ ru: "Телефон с кодом страны", uz: "Telefon (mamlakat kodi bilan)", en: "Phone with country code" })}
-          <input name="phone" type="tel" inputMode="tel" autoComplete="tel" required className="field" placeholder="+998901234567" defaultValue="+998" />
+          <input name="phone" type="tel" inputMode="tel" autoComplete="tel" required className="field" placeholder="+998901234567" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </label>
         <div className="cp-lead-row">
           <label>
@@ -214,6 +232,48 @@ export function LeadForm({ clinicSlug, clinicName, defaultSymptoms, responseHour
             <SelectField compact name="contactMethod" title={t({ ru: "Как связаться", uz: "Aloqa usuli", en: "Contact via" })} value={contactMethod} options={localize(CONTACT_OPTIONS)} onChange={setContactMethod} />
           </label>
         </div>
+        {contactMethod === "telegram" ? (
+          <div className="cp-lead-tg">
+            <div className="cp-lead-row">
+              <label>
+                {t({ ru: "Номер в Telegram", uz: "Telegram raqami", en: "Telegram number" })}
+                <input
+                  name="telegramPhone"
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  className="field"
+                  placeholder="+998901234567"
+                  value={telegramPhone ?? phone}
+                  onChange={(e) => setTelegramPhone(e.target.value)}
+                />
+              </label>
+              <label>
+                <span>
+                  Username <span className="font-medium text-muted">{t({ ru: "· если есть", uz: "· boʻlsa", en: "· if you have one" })}</span>
+                </span>
+                <input
+                  name="telegramUsername"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  maxLength={60}
+                  pattern="\s*(?:https?://)?(?:t\.me/)?@?[A-Za-z][A-Za-z0-9_]{3,31}\s*"
+                  className="field"
+                  placeholder="@username"
+                  title={t({ ru: "Например: @ivan_petrov", uz: "Masalan: @aziz_karimov", en: "For example: @john_smith" })}
+                />
+              </label>
+            </div>
+            <p className="cp-lead-hint">
+              {t({
+                ru: "Номер, на который зарегистрирован ваш Telegram, и username — так клиника точно сможет вам написать.",
+                uz: "Telegramingiz ochilgan raqam va username — shunda klinika sizga Telegramda aniq yoza oladi.",
+                en: "The number your Telegram uses and your username, so the clinic can surely message you.",
+              })}
+            </p>
+          </div>
+        ) : null}
         <label>
           <span>
             Email <span className="font-medium text-muted">{t({ ru: "· необязательно", uz: "· ixtiyoriy", en: "· optional" })}</span>

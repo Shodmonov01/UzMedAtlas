@@ -12,6 +12,7 @@ import { adminRoutes } from "./routes/admin";
 import { cabinetRoutes } from "./routes/cabinet";
 import { leadsRoutes } from "./routes/leads";
 import { telegramRoutes } from "./routes/telegram";
+import { cabinetAccessRoutes } from "./routes/cabinet-access";
 import { loadTemplate, renderPage, robotsTxt, sitemapXml } from "./lib/seo";
 
 const clientOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173,http://localhost:5174")
@@ -79,6 +80,7 @@ export async function buildApp(options: { logger?: boolean } = {}) {
   await app.register(cabinetRoutes);
   await app.register(leadsRoutes);
   await app.register(telegramRoutes);
+  await app.register(cabinetAccessRoutes);
 
   if (fs.existsSync(clientDist)) {
     await app.register(fastifyStatic, {

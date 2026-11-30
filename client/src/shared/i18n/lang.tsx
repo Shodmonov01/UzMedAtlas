@@ -14,31 +14,40 @@ export type Text = Record<Lang, string>;
 const STORAGE_KEY = "uma_lang";
 
 /** The language this browser last picked (English when none). Also read outside the provider, by the opening loader. */
-export function initialLang(): Lang {
+export function initialLang(storageKey = STORAGE_KEY, fallback: Lang = "en"): Lang {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(storageKey);
     if (saved === "ru" || saved === "uz" || saved === "en") return saved;
   } catch {
-    // Storage can be blocked; then the site opens in English.
+    // Storage can be blocked; then the fallback language is used.
   }
-  // English until the reader picks another language in the header.
-  return "en";
+  // English on the site until the reader picks another language in the header.
+  return fallback;
 }
 
 const LangContext = createContext<{ lang: Lang; setLang: (lang: Lang) => void } | null>(null);
 
-/** Holds the chosen language, remembers it in this browser and keeps <html lang> in step. */
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(initialLang);
+/** Holds the chosen language, remembers it in this browser and keeps <html lang> in step. The clinic cabinet nests its
+ *  own provider with another storage key, so its language never changes the public site's. */
+export function LanguageProvider({
+  children,
+  storageKey = STORAGE_KEY,
+  fallback = "en",
+}: {
+  children: ReactNode;
+  storageKey?: string;
+  fallback?: Lang;
+}) {
+  const [lang, setLang] = useState<Lang>(() => initialLang(storageKey, fallback));
 
   useEffect(() => {
     document.documentElement.lang = lang;
     try {
-      localStorage.setItem(STORAGE_KEY, lang);
+      localStorage.setItem(storageKey, lang);
     } catch {
       // Not remembered across visits then; the switch still works.
     }
-  }, [lang]);
+  }, [lang, storageKey]);
 
   const value = useMemo(() => ({ lang, setLang }), [lang]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
