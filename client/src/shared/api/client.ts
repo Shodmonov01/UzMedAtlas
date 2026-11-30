@@ -14,6 +14,8 @@ export type Specialty = {
   descriptionRu?: string;
   explanationEn?: string;
   explanationRu?: string;
+  /** Published clinics working in this specialty (the specialties list only). */
+  clinicCount?: number;
 };
 
 export type ClinicListItem = {
@@ -37,6 +39,19 @@ export type ClinicListItem = {
   specialties: Specialty[];
   photos?: { id: string; url: string }[];
   branchCount?: number;
+  /** The branches with their place on the map (lat/lng null when not known). */
+  points?: ClinicPoint[];
+};
+
+export type ClinicPoint = {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameRu: string;
+  nameUz?: string;
+  city: string;
+  lat: number | null;
+  lng: number | null;
 };
 
 export type BranchSummary = {

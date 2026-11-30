@@ -1,6 +1,8 @@
-import { useRef } from "react";
+import { useMemo, useRef, useState } from "react";
+import { Baby, Bone, Brain, Dna, Drop, Eye, FirstAidKit, GenderFemale, Heartbeat, PersonSimpleWalk, Pill, Scan, Stethoscope, Tooth, type Icon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { localText, useLang } from "@/shared/i18n/lang";
+import { countWord, localText, useLang } from "@/shared/i18n/lang";
+import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { fetchSpecialties, type Specialty } from "@/shared/api/client";
 import { MOTION_OK, ScrollTrigger, gsap, useGSAP } from "@/shared/lib/gsap";
 
@@ -11,12 +13,31 @@ const COPIES = 4;
 // Drift speed in px per millisecond (about 45 px a second), and the most a fast scroll adds on top.
 const DRIFT = 0.045;
 const MAX_BOOST = 0.6;
+// Phones show this many direction cards before "Show all".
+const CARDS = 8;
+// An icon for each direction of treatment; others get the stethoscope.
+const ICONS: Record<string, Icon> = {
+  cardiology: Heartbeat,
+  neurology: Brain,
+  orthopedics: Bone,
+  ophthalmology: Eye,
+  dentistry: Tooth,
+  urology: Drop,
+  gynecology: GenderFemale,
+  pediatrics: Baby,
+  surgery: FirstAidKit,
+  oncology: Dna,
+  gastroenterology: Pill,
+  diagnostics: Scan,
+  rehabilitation: PersonSimpleWalk,
+};
 
 /** Every direction of treatment, as two full-width rows of large words that drift on their own in opposite
  *  directions, without end: the first row (ink) to the left, the second (muted) to the right, a small logo mark
  *  between the words. Scrolling speeds them up for a moment, then they settle back to their drift; they only move
  *  while the section is on screen. Each word opens the catalog filtered to its direction (no hover effect).
- *  With reduced motion the rows stand still and wrap, each direction shown once. */
+ *  With reduced motion the rows stand still and wrap, each direction shown once. Phones get the directions as cards
+ *  instead (DirectionCards), so the rows only move on wider screens. */
 export function Directions({ onPick }: Props) {
   const { lang } = useLang();
   const root = useRef<HTMLElement>(null);
@@ -28,7 +49,7 @@ export function Directions({ onPick }: Props) {
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
+      mm.add(`${MOTION_OK} and (min-width: 768px)`, () => {
         // Each row loops over the width of one copy of its words, so the wrap from one end to the other is seamless.
         const lanes = gsap.utils.toArray<HTMLElement>(".directions-row").map((row, i) => ({
           row,
@@ -121,7 +142,62 @@ export function Directions({ onPick }: Props) {
           </div>
         )}
       </div>
+
+      {items.length ? <DirectionCards items={items} onPick={onPick} /> : null}
     </section>
+  );
+}
+
+/** A long one-word name ("Gastroenterologiya") may break before its "-logy" ending, with a hyphen, instead of anywhere
+ *  inside the word: a half-width card on a small phone is narrower than the word. */
+function softBreak(name: string) {
+  return name.length > 12 && !name.includes(" ") ? name.replace(/(logiya|логия|logy)$/i, "\u00AD$1") : name;
+}
+
+/** Phones: the directions as cards, two to a row, the ones with the most clinics first. */
+function DirectionCards({ items, onPick }: { items: Specialty[]; onPick: (slug: string) => void }) {
+  const { lang, t } = useLang();
+  const [all, setAll] = useState(false);
+  const sorted = useMemo(() => [...items].sort((a, b) => (b.clinicCount ?? 0) - (a.clinicCount ?? 0)), [items]);
+  const shown = all ? sorted : sorted.slice(0, CARDS);
+  return (
+    <div className="directions-grid wrap">
+      <ul className="directions-cards">
+        {shown.map((item) => {
+          const Glyph = ICONS[item.slug] ?? Stethoscope;
+          const count = item.clinicCount ?? 0;
+          return (
+            <li key={item.slug}>
+              <button type="button" className="direction-card" onClick={() => onPick(item.slug)}>
+                <span className="direction-card-icon" aria-hidden="true">
+                  <Glyph size={24} weight="duotone" />
+                </span>
+                <span className="direction-card-arrow" aria-hidden="true">
+                  <ArrowIcon size={13} />
+                </span>
+                <span className="direction-card-text">
+                  <span className="direction-card-name">{softBreak(localText(lang, item, "name"))}</span>
+                  {count ? (
+                    <span className="direction-card-count">
+                      {count} {countWord(lang, count, { ru: ["клиника", "клиники", "клиник"], uz: "ta klinika", en: ["clinic", "clinics"] })}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {sorted.length > CARDS ? (
+        <div className="directions-more">
+          <button type="button" className="pill-btn is-outline" aria-expanded={all} onClick={() => setAll((open) => !open)}>
+            {all
+              ? t({ ru: "Свернуть", uz: "Yigʻish", en: "Show less" })
+              : t({ ru: `Показать все (${sorted.length})`, uz: `Barchasini koʻrsatish (${sorted.length})`, en: `Show all (${sorted.length})` })}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

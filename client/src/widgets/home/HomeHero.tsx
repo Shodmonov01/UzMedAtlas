@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChatCircleDots, SealCheck, Stethoscope, Tag } from "@phosphor-icons/react";
 import { m, type Variants } from "motion/react";
@@ -60,6 +60,20 @@ export function HomeHero() {
     { scope: root },
   );
 
+  // Upright screens hold the copy at the bottom and move the photo up only as far as the copy needs (home.css);
+  // the copy's height changes with the language and the screen width, so it is measured here.
+  const copyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const hero = root.current;
+    const copy = copyRef.current;
+    if (!hero || !copy) return;
+    const sync = () => hero.style.setProperty("--copy-h", `${copy.offsetHeight}px`);
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(copy);
+    return () => observer.disconnect();
+  }, []);
+
   function toCatalog(event: MouseEvent<HTMLAnchorElement>) {
     if (glideTo("catalog")) event.preventDefault();
   }
@@ -101,7 +115,7 @@ export function HomeHero() {
       <span className="home-hero-shade" />
 
       <div className="home-hero-stage">
-        <div className="home-hero-copy">
+        <div ref={copyRef} className="home-hero-copy">
           <m.p className="home-hero-eyebrow" variants={rise} custom={0.1}>
             <img src="/brand/logo.svg?v=2" alt="" width={24} height={24} />
             MEDGUIDE UZ

@@ -11,10 +11,10 @@
 
 /* Every section label on the home page is a small solid pill, like "Our country": paper on white sections,
    white on paper sections and over photos. These rules override the older uppercase labels in home.css. */
-.eyebrow, .gallery-chip, .manifesto-kicker, .final-cta-kicker, .contacts-kicker, .rest-kicker, .home-hero-eyebrow {
+.eyebrow, .gallery-chip, .manifesto-kicker, .final-cta-kicker, .contacts-kicker, .faq-kicker, .rest-kicker, .home-hero-eyebrow {
   display: inline-flex; align-items: center; align-self: flex-start; width: fit-content; padding: 7px 14px; border-radius: 999px;
   background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
-.manifesto-kicker, .contacts-kicker, .rest-kicker, .home-hero-eyebrow { background: white; }
+.manifesto-kicker, .contacts-kicker, .faq-kicker, .rest-kicker, .home-hero-eyebrow { background: white; }
 .eyebrow-dot, .manifesto-kicker-dot, .final-cta-kicker > span { display: none; }
 .home-hero-eyebrow::before, .home-hero-eyebrow::after { display: none; }
 /* The hero label is the brand: the logo mark and MEDGUIDE UZ. */

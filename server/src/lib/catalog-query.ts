@@ -150,6 +150,8 @@ export async function queryClinics(filters: CatalogFiltersInput) {
       photos: { orderBy: { sortOrder: "asc" } },
       specialties: { include: { specialty: true } },
       services: true,
+      // The branches' map points, for the catalog map and "nearest to me" (just what the map needs).
+      branches: { select: { id: true, slug: true, nameEn: true, nameRu: true, city: true, lat: true, lng: true }, orderBy: { sortOrder: "asc" } },
       _count: { select: { branches: true } },
     },
   });

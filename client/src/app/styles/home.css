@@ -107,31 +107,51 @@
 .site-menu-button > span { grid-area: 1 / 1; width: 18px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .45s var(--ease-out), width .45s var(--ease-out); }
 .site-menu-button > span:first-child { transform: translateY(-3.5px); }
 .site-menu-button > span:last-child { width: 12px; transform: translate(-3px, 3.5px); }
-.site-header.is-open .site-menu-button { background: var(--ink); box-shadow: none; color: white; }
+.site-header.is-open .site-menu-button { background: transparent; box-shadow: none; color: white; }
 .site-header.is-open .site-menu-button > span:first-child { transform: rotate(45deg); }
 .site-header.is-open .site-menu-button > span:last-child { width: 18px; transform: rotate(-45deg); }
 
-/* Phone and tablet menu: a white sheet attached under the bar over a dimmed page; the links rise in one after another. */
-.site-menu { position: relative; z-index: 1; display: grid; gap: 12px; padding: 12px max(var(--gutter), calc((100% - var(--page-width)) / 2)) 20px; background: var(--paper); box-shadow: 0 1px 0 var(--line), 0 30px 50px -30px #0b2a3d80; animation: site-menu-in .4s var(--ease-out); }
-.site-menu[hidden], .site-menu-backdrop[hidden] { display: none; }
-/* One grouped white list, the rows split by hairlines that start after the icon. */
-.site-menu-list { display: grid; overflow: hidden; border-radius: 22px; background: white; box-shadow: 0 0 0 1px #0b2a3d0f, 0 20px 40px -32px #0b2a3d59; }
-.site-menu-list a { position: relative; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 14px 8px 10px; color: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: -.02em; animation: site-menu-item-in .6s var(--ease-out) backwards; transition: background-color .2s ease; }
-.site-menu-list a + a::before { content: ""; position: absolute; top: 0; right: 0; left: 64px; height: 1px; background: var(--line); }
-.site-menu-list a:active { background: var(--paper); }
-.site-menu-list a > i { display: grid; flex-shrink: 0; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--paper); color: var(--ink); font-style: normal; transition: background-color .25s ease, color .25s ease; }
-.site-menu-list a > span { flex: 1; min-width: 0; }
-.site-menu-chevron { flex-shrink: 0; color: #9db4bf; transition: transform .3s ease, color .3s ease; }
-.site-menu-list a:hover .site-menu-chevron { color: var(--ink); transform: translateX(2px); }
-.site-menu-list a.is-active > i { background: var(--ink); color: white; }
-.site-menu-list a.is-active .site-menu-chevron { color: var(--ink); }
-.site-menu .site-menu-action { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 6px 0 22px; border-radius: 999px; background: var(--ink); color: white; font-size: 16px; font-weight: 600; animation: site-menu-item-in .6s var(--ease-out) .2s backwards; }
-.site-menu .site-menu-action > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: var(--brand-gradient); }
-.site-menu .site-menu-action > span > svg { color: white; }
-.site-menu-backdrop { position: fixed; inset: 0; z-index: -1; background: #0b1a2b66; animation: site-backdrop-in .3s ease-out; }
-@keyframes site-menu-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-@keyframes site-menu-item-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes site-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+/* Phone and tablet menu, as on uztta.uz: the whole screen in ink. It opens downwards from the top edge (clip-path),
+   the sections rise out of their own lines as large numbered words one after another, and the contacts fade in at the
+   bottom. Over it the bar turns see-through with a white logo and the cross; its other buttons step aside. */
+.site-header-bar { z-index: 1; }
+.site-menu { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--ink); color: var(--paper); visibility: hidden; clip-path: inset(0 0 100% 0);
+  transition: clip-path .75s var(--ease-out), visibility 0s linear .75s; }
+.site-header.is-open .site-menu { visibility: visible; clip-path: inset(0 0 0 0); transition: clip-path .75s var(--ease-out), visibility 0s; }
+/* A soft light at the top, in the logo blue. */
+.site-menu::before { content: ""; position: absolute; top: -30%; left: 50%; width: 140%; height: 70%; translate: -50% 0; background: radial-gradient(closest-side, #0e4566 0%, #0b2a3d00 100%); pointer-events: none; }
+.site-menu-inner { position: relative; display: flex; flex-direction: column; height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  padding: calc(var(--menu-top, 72px) + clamp(28px, 6svh, 64px)) max(var(--gutter), calc((100% - var(--page-width)) / 2)) calc(28px + env(safe-area-inset-bottom)); }
+.site-menu-list { display: grid; gap: 2px; }
+.site-menu-list li { overflow: hidden; }
+.site-menu-list a { display: flex; align-items: baseline; gap: 20px; padding: 3px 0; color: var(--paper); transform: translateY(105%); transition: transform .8s var(--ease-out); }
+.site-header.is-open .site-menu-list a { transform: none; transition-delay: calc(.14s + var(--i, 0) * .06s); }
+.site-menu-num { flex-shrink: 0; width: 24px; color: #687c88; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.site-menu-word { font-size: clamp(2.2rem, min(9vw, 8.5svh), 4.6rem); font-weight: 600; line-height: 1.04; letter-spacing: -.045em; transition: color .5s var(--ease-out), transform .5s var(--ease-out); }
+.site-menu-list a.is-active .site-menu-word { color: var(--brand-sky); }
+@media (hover: hover) {
+  .site-menu-list a:hover .site-menu-word { color: var(--brand-sky); transform: translateX(16px); }
+}
+.site-menu-foot { margin-top: auto; padding-top: 40px; font-size: 14px; opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .8s var(--ease-out); }
+.site-header.is-open .site-menu-foot { opacity: 1; transform: none; transition-delay: .38s; }
+.site-menu-label { margin-bottom: 8px; color: #687c88; }
+.site-menu-phone { display: block; width: fit-content; color: var(--paper); font-size: 24px; font-weight: 600; letter-spacing: -.03em; transition: color .3s ease; }
+.site-menu-mail { display: block; width: fit-content; margin-top: 4px; color: #c5cfd3; font-size: 15px; transition: color .3s ease; }
+.site-menu-social { display: flex; flex-wrap: wrap; gap: 12px 26px; margin-top: 28px; }
+.site-menu-social a { display: inline-flex; align-items: center; gap: 8px; color: var(--paper); font-size: 15px; transition: color .3s ease; }
+.site-menu-phone:hover, .site-menu-mail:hover, .site-menu-social a:hover { color: var(--brand-sky); }
+.site-menu-copy { margin-top: 28px; color: #687c88; font-size: 13px; }
+/* While it is open: the bar see-through, the logo white, only the cross beside it; the page under it does not scroll. */
+.site-header.is-open .site-header-bar, .site-header.is-open.is-scrolled .site-header-bar { background: transparent; box-shadow: none; }
+.site-header.is-open .site-brand { color: white; }
+.site-header.is-open .site-brand-text > span { color: #c5cfd3; }
+.site-header-end > * { transition: opacity .3s ease, visibility .3s ease; }
+.site-header.is-open .site-header-end > :not(.site-menu-button) { opacity: 0; visibility: hidden; pointer-events: none; }
+html.is-menu-open { overflow: hidden; }
+@media (max-width: 767px) { .site-menu { --menu-top: 62px; } }
+@media (prefers-reduced-motion: reduce) {
+  .site-menu, .site-header.is-open .site-menu, .site-menu-list a, .site-menu-foot { transition: none; }
+}
 
 @media (min-width: 1180px) {
   .site-menu { display: none; }
@@ -240,12 +260,24 @@
    (60% down the photo), or lower on tall screens so it sits at the bottom; it never covers the face. On short phones
    the hero simply grows taller than the screen. Under the photo the hero is ink. */
 @media (orientation: portrait) {
-  .home-hero { --photo-h: calc(100vw * 1672 / 941); flex-direction: column; justify-content: flex-end; min-height: 100svh; background: var(--ink); }
-  .home-hero-photo { inset: auto; top: 0; left: 0; width: 100%; height: var(--photo-h); object-position: 50% 0%; transform-origin: 50% 30%; }
-  .home-hero-shade { bottom: auto; height: var(--photo-h);
+  /* The hero is exactly one screen tall (the small viewport, with the browser's bars showing), the copy and buttons held
+     at its bottom, so they are always in view. When the screen is too short for the copy to start under the chin, the
+     photo moves up by the difference, at most by the empty blue above the cap, so the head is never cut. HomeHero
+     measures the copy into --copy-h. */
+  .home-hero { --photo-h: calc(100vw * 1672 / 941); --copy-h: 380px; --pad-b: calc(28px + env(safe-area-inset-bottom));
+    --lift: clamp(0px, calc(var(--photo-h) * .56 + var(--copy-h) + var(--pad-b) - 100svh), calc(var(--photo-h) * .14));
+    flex-direction: column; justify-content: flex-end; height: 100svh; min-height: 0; background: var(--ink); }
+  .home-hero-photo { inset: auto; top: calc(-1 * var(--lift)); left: 0; width: 100%; height: var(--photo-h); object-position: 50% 0%; transform-origin: 50% 30%; }
+  .home-hero-shade { bottom: auto; top: calc(-1 * var(--lift)); height: var(--photo-h);
     background: linear-gradient(to bottom, #0b2a3d59 0%, transparent 12%, transparent 50%, #0b2a3dcc 64%, var(--ink) 84%); }
-  .home-hero-stage { flex: none; padding: calc(var(--photo-h) * .6) var(--gutter) 40px; }
+  /* A fade to ink behind the copy: on tall screens it lies on the ink already, on short ones it keeps the type readable
+     where it comes up over the photo. */
+  .home-hero-stage { flex: none; padding: 56px var(--gutter) var(--pad-b); background: linear-gradient(to top, var(--ink) 0%, #0b2a3dd9 50%, transparent 100%); }
   .home-hero-copy { width: min(560px, 100%); }
+}
+/* Very short upright screens (a small phone with the browser's bars showing): no brand label above the title. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .home-hero-eyebrow { display: none; }
 }
 @media (max-width: 767px) {
   .home-hero { --header-h: 62px; }
@@ -374,6 +406,25 @@
   .directions-rows { mask-image: none; -webkit-mask-image: none; }
   .directions-row { flex-wrap: wrap; width: auto; padding-inline: max(var(--gutter), calc((100% - var(--page-width)) / 2)); }
   .directions-row > .is-repeat { display: none; }
+}
+/* Phones: instead of the drifting words (cut at the edges, hard to tap), the directions as a grid of white cards, two
+   to a row: an icon, the name and how many clinics work in it, the busiest first; the rest open with one button. */
+.directions-grid { display: none; }
+@media (max-width: 767px) {
+  .directions-rows { display: none; }
+  .directions-grid { display: block; margin-top: 28px; }
+  .directions-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .direction-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; width: 100%; min-height: 132px; padding: 14px; border-radius: 22px;
+    background: white; box-shadow: 0 0 0 1px #0b2a3d0f, 0 18px 36px -30px #0b2a3d59; color: var(--ink); text-align: left; cursor: pointer; transition: background-color .2s ease; }
+  .direction-card:active { background: var(--paper); }
+  .direction-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .direction-card-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--paper); color: var(--accent-deep); }
+  .direction-card-arrow { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--paper); color: var(--ink); }
+  .direction-card-text { display: flex; flex-direction: column; gap: 3px; margin-top: auto; min-width: 0; }
+  .direction-card-name { overflow-wrap: break-word; font-size: 16px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; hyphens: manual; }
+  .direction-card-count { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .directions-more { display: flex; justify-content: center; margin-top: 16px; }
+  .directions-more .pill-btn { height: 48px; background: white; font-size: 14px; }
 }
 
 /* ---------- Catalog ---------- */

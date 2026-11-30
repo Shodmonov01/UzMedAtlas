@@ -394,3 +394,9 @@
 .ws-main .bg-warning-soft { background: #fff9e6; }
 .ws-main .bg-danger-soft { background: var(--danger-soft); }
 .ws-main .text-danger { color: #d63939; }
+
+/* Clinic logo in the editor: the logo itself in a tile, with a file button beside it. */
+.wz-logo { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.wz-logo-preview { display: grid; flex: none; place-items: center; width: 76px; height: 76px; overflow: hidden; border-radius: 20px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); color: #8aa1ad; }
+.wz-logo-preview img { width: 100%; height: 100%; padding: 10px; background: white; object-fit: contain; }
+.wz-logo-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }

@@ -11,6 +11,7 @@ import {
   serializeService,
 } from "../lib/clinic-serialize";
 import { withContentTranslations } from "../lib/content-i18n";
+import { withBranchLocations } from "../lib/branch-locations";
 import { prisma } from "../lib/db";
 import { parseLanguages } from "../lib/format";
 
@@ -91,8 +92,9 @@ function serializePublicClinic(clinic: any) {
 }
 
 export async function clinicsRoutes(app: FastifyInstance) {
-  // Every answer here carries the clinics' texts in Uzbek and English beside the Russian of their briefs.
-  app.addHook("preSerialization", async (_request, _reply, payload) => withContentTranslations(payload));
+  // Every answer here carries the clinics' texts in Uzbek and English beside the Russian of their briefs,
+  // and a checked map point for branches whose clinic has not set one.
+  app.addHook("preSerialization", async (_request, _reply, payload) => withBranchLocations(withContentTranslations(payload)));
 
   app.get("/api/clinics", async (request) => {
     const query = request.query as Record<string, string | undefined>;
@@ -134,6 +136,16 @@ export async function clinicsRoutes(app: FastifyInstance) {
         specialties: clinic.specialties.map((item) => item.specialty),
         services: clinic.services,
         branchCount: clinic._count?.branches ?? 0,
+        // Every branch with its place; a missing point is filled from src/data/branch-locations.json by the hook above.
+        points: (clinic.branches ?? []).map((branch) => ({
+          id: branch.id,
+          slug: branch.slug,
+          nameEn: branch.nameEn,
+          nameRu: branch.nameRu,
+          city: branch.city,
+          lat: branch.lat ?? null,
+          lng: branch.lng ?? null,
+        })),
       })),
     };
   });

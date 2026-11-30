@@ -8,7 +8,7 @@ const line = (shape: ReactNode) => (
   </svg>
 );
 
-const CONTACTS: { label: Text; value: Text; href: string; external?: boolean; icon: ReactNode }[] = [
+export const CONTACTS: { label: Text; value: Text; href: string; external?: boolean; icon: ReactNode }[] = [
   {
     label: { ru: "Телефон", uz: "Telefon", en: "Phone" },
     value: { ru: "+998 90 927 90 07", uz: "+998 90 927 90 07", en: "+998 90 927 90 07" },

@@ -8,6 +8,7 @@ import { COMPANY_LANGUAGES_MORE, companyLanguages, isTourismCompany } from "@/sh
 import { ClinicLogo } from "@/shared/ui/ClinicLogo";
 import { FitImage } from "@/shared/ui/FitImage";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
+import { SaveClinicButton } from "@/shared/ui/SaveClinicButton";
 import { type GalleryPhoto } from "@/shared/ui/PhotoCarousel";
 import { yandexPointUrl, yandexRouteUrl } from "@/shared/lib/yandex-maps";
 import { clinicName, countWord, localText, plainText, useLang, uzbekLetters, type Text } from "@/shared/i18n/lang";
@@ -318,6 +319,7 @@ function ClinicDetailPage() {
                     <Icon name="send" size={19} />
                   </a>
                 ) : null}
+                <SaveClinicButton slug={data.slug} name={name} className="cp-round-btn cp-save" size={21} />
               </div>
             </div>
 

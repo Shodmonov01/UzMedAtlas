@@ -10,13 +10,14 @@ import { Gallery } from "@/widgets/home/Gallery";
 import { Directions } from "@/widgets/home/Directions";
 import { Team } from "@/widgets/team/Team";
 import { Contacts } from "@/widgets/home/Contacts";
+import { Faq } from "@/widgets/home/Faq";
 
 export const Route = createFileRoute("/")({
   validateSearch: catalogSearchSchema,
   component: HomePage,
 });
 
-/** The home page tells the medical-tourism story top to bottom: the film, why Uzbekistan, the country in photos, the directions, the clinic catalog, the team and the contacts. */
+/** The home page tells the medical-tourism story top to bottom: the film, why Uzbekistan, the country in photos, the directions, the clinic catalog, the team, the questions patients ask and the contacts. */
 function HomePage() {
   useSeo({ title: HOME_TITLE, description: HOME_DESCRIPTION });
   const search = Route.useSearch();
@@ -49,6 +50,7 @@ function HomePage() {
       <Directions onPick={(specialty) => patchSearch({ specialty })} />
       <ClinicCatalog search={search} onPatchSearch={patchSearch} onClearSearch={() => void navigate({ search: {}, resetScroll: false })} />
       <Team />
+      <Faq />
       <Contacts />
     </div>
   );

@@ -1,10 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
-import { AirplaneTilt, Buildings, CaretRight, UsersThree, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { AirplaneTilt, Buildings, Heart, InstagramLogo, PaperPlaneTilt, UsersThree, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { ScrollTrigger, glideTo, gsap, useGSAP } from "@/shared/lib/gsap";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { LanguageSwitch } from "@/shared/ui/LanguageSwitch";
 import { useLang, type Text } from "@/shared/i18n/lang";
+import { useSavedClinics } from "@/shared/lib/saved-clinics";
+import { CONTACTS } from "@/widgets/home/Contacts";
 
 // Sections of the home page, in page order, linked from the nav.
 const SECTIONS: { id: string; label: Text; icon: PhosphorIcon }[] = [
@@ -13,10 +15,22 @@ const SECTIONS: { id: string; label: Text; icon: PhosphorIcon }[] = [
   { id: "team", label: { ru: "Команда", uz: "Jamoa", en: "Team" }, icon: UsersThree },
 ];
 const FIND_CLINIC: Text = { ru: "Найти клинику", uz: "Klinika topish", en: "Find a clinic" };
-const BRAND: { title: Text; sub: Text } = {
+const BRAND: { title: Text; sub: Text; full: Text } = {
   title: { ru: "Ассоциация", uz: "Assotsiatsiya", en: "Association" },
   sub: { ru: "медицинских организаций", uz: "tibbiyot tashkilotlari", en: "of Medical Organizations" },
+  full: { ru: "Ассоциация медицинских организаций", uz: "Tibbiyot tashkilotlari assotsiatsiyasi", en: "Association of Medical Organizations" },
 };
+// The phone menu lists the nav's sections and then the questions and the contacts further down the home page.
+const MENU: { id: string; label: Text }[] = [
+  ...SECTIONS,
+  { id: "faq", label: { ru: "Вопросы и ответы", uz: "Savol-javob", en: "FAQ" } },
+  { id: "contacts", label: { ru: "Контакты", uz: "Kontaktlar", en: "Contacts" } },
+];
+// The association's contacts, the same as in the Contacts section.
+const phone = CONTACTS.find((item) => item.href.startsWith("tel:"));
+const email = CONTACTS.find((item) => item.href.startsWith("mailto:"));
+const telegram = CONTACTS.find((item) => item.href.includes("t.me"));
+const instagram = CONTACTS.find((item) => item.href.includes("instagram"));
 
 /** On the home page a section link glides to its section and leaves the URL (and the catalog filters in it) alone.
  *  Elsewhere the click goes through and the router opens the home page at that section. */
@@ -35,6 +49,7 @@ export function Header() {
   const [hidden, setHidden] = useState(false);
   const lastY = useRef(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const saved = useSavedClinics();
   // The section the reader is in, highlighted in the nav.
   const [active, setActive] = useState("");
   const navRef = useRef<HTMLElement>(null);
@@ -83,9 +98,10 @@ export function Header() {
         else if (delta > 4) setHidden(true);
         else if (delta < -4) setHidden(false);
         if (y < 120 || Math.abs(delta) > 4) lastY.current = y;
-        // The last section whose top has passed the upper third of the screen.
+        // The last section whose top has passed the upper third of the screen (the questions and the contacts count too,
+        // so the phone menu marks them; the nav has no link for them and its pill simply fades).
         let current = "";
-        for (const { id } of SECTIONS) {
+        for (const { id } of MENU) {
           const el = document.getElementById(id);
           if (el && el.getBoundingClientRect().top < window.innerHeight / 3) current = id;
         }
@@ -109,26 +125,30 @@ export function Header() {
     return () => document.documentElement.classList.remove("is-header-hidden");
   }, [away]);
 
+  // While the full-screen menu is open the page under it stays put; Esc or a wide screen closes it.
   useEffect(() => {
     if (!menuOpen) return;
-    const startY = window.scrollY;
+    const root = document.documentElement;
+    root.classList.add("is-menu-open");
     const close = () => setMenuOpen(false);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
-    const onScroll = () => {
-      if (Math.abs(window.scrollY - startY) > 40) close();
-    };
     const wide = window.matchMedia("(min-width: 1180px)");
     window.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll, { passive: true });
     wide.addEventListener("change", close);
     return () => {
+      root.classList.remove("is-menu-open");
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onScroll);
       wide.removeEventListener("change", close);
     };
   }, [menuOpen]);
+
+  // A menu link closes the menu and frees the page at once, so the glide to its section can start right away.
+  const closeMenu = () => {
+    document.documentElement.classList.remove("is-menu-open");
+    setMenuOpen(false);
+  };
 
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}${overFilm ? " is-over-film" : ""}${away ? " is-hidden" : ""}${menuOpen ? " is-open" : ""}`}>
@@ -165,7 +185,24 @@ export function Header() {
           ))}
         </nav>
         <div className="site-header-end">
+          {/* The language comes first; the two buttons (saved, find a clinic) sit side by side after it. */}
           <LanguageSwitch className="site-header-lang" />
+          {/* Only once something is saved: the heart with the count leads to the saved clinics and the comparison. */}
+          {saved.length ? (
+            <Link
+              to="/saved"
+              className={`site-saved${pathname === "/saved" || pathname === "/compare" ? " is-active" : ""}`}
+              aria-label={t({ ru: `Сохранённые клиники: ${saved.length}`, uz: `Saqlangan klinikalar: ${saved.length}`, en: `Saved clinics: ${saved.length}` })}
+              title={t({ ru: "Сохранённые", uz: "Saqlanganlar", en: "Saved" })}
+              onClick={() => setMenuOpen(false)}
+            >
+              <Heart size={18} weight="fill" aria-hidden="true" />
+              <span className="site-saved-label">{t({ ru: "Сохранённые", uz: "Saqlanganlar", en: "Saved" })}</span>
+              <span key={saved.length} className="site-saved-count">
+                {saved.length}
+              </span>
+            </Link>
+          ) : null}
           {/* The main action opens the clinic catalog; the sign-in for clinics lives in the footer. */}
           <Link to="/" hash="catalog" className="site-header-action" onClick={(event) => goToSection(event, "catalog")}>
             {t(FIND_CLINIC)}
@@ -186,49 +223,75 @@ export function Header() {
           </button>
         </div>
       </div>
-      <div className="site-menu-backdrop" hidden={!menuOpen} onClick={() => setMenuOpen(false)} />
-      {/* Phones and tablets: a sheet under the bar with the sections as one grouped list (an icon tile, the name, a
-          chevron), then the button to the clinic catalog. The language stays in the bar beside the menu button. */}
-      <nav id="site-menu" className="site-menu" aria-label={t({ ru: "Разделы", uz: "Boʻlimlar", en: "Sections" })} hidden={!menuOpen}>
-        <div className="site-menu-list">
-          {SECTIONS.map((section, i) => {
-            const Glyph = section.icon;
-            return (
-              <Link
-                key={section.id}
-                to="/"
-                hash={section.id}
-                className={active === section.id ? "is-active" : undefined}
-                style={{ animationDelay: `${0.04 * i}s` }}
-                onClick={(event) => {
-                  setMenuOpen(false);
-                  goToSection(event, section.id);
-                }}
-              >
-                <i aria-hidden="true">
-                  <Glyph size={22} weight="duotone" />
-                </i>
-                <span>{t(section.label)}</span>
-                <CaretRight className="site-menu-chevron" size={18} weight="bold" aria-hidden="true" />
-              </Link>
-            );
-          })}
+      {/* Phones and tablets: the menu fills the screen in ink, as on uztta.uz. It opens downwards from the top, the
+          sections rise one after another as large numbered words, and the contacts sit at the bottom. Over it the bar
+          shows only the logo and the cross. */}
+      <div id="site-menu" className="site-menu" inert={!menuOpen}>
+        <div className="site-menu-inner">
+          <nav aria-label={t({ ru: "Разделы", uz: "Boʻlimlar", en: "Sections" })}>
+            <ol className="site-menu-list">
+              {MENU.map((item, i) => (
+                <li key={item.id} style={{ ["--i" as string]: i }}>
+                  <Link
+                    to="/"
+                    hash={item.id}
+                    className={active === item.id ? "is-active" : undefined}
+                    onClick={(event) => {
+                      closeMenu();
+                      goToSection(event, item.id);
+                    }}
+                  >
+                    <span className="site-menu-num">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="site-menu-word">{t(item.label)}</span>
+                  </Link>
+                </li>
+              ))}
+              {/* Phones keep the saved clinics in the menu (the bar has no room for them); wider bars show the heart. */}
+              {saved.length ? (
+                <li className="site-menu-saved" style={{ ["--i" as string]: MENU.length }}>
+                  <Link to="/saved" className={pathname === "/saved" || pathname === "/compare" ? "is-active" : undefined} onClick={closeMenu}>
+                    <span className="site-menu-num">{String(MENU.length + 1).padStart(2, "0")}</span>
+                    <span className="site-menu-word">
+                      {t({ ru: "Сохранённые", uz: "Saqlanganlar", en: "Saved" })}
+                      <sup className="site-menu-count">{saved.length}</sup>
+                    </span>
+                  </Link>
+                </li>
+              ) : null}
+            </ol>
+          </nav>
+          <div className="site-menu-foot">
+            <p className="site-menu-label">{t({ ru: "Связаться", uz: "Bogʻlanish", en: "Get in touch" })}</p>
+            {phone ? (
+              <a href={phone.href} className="site-menu-phone">
+                {t(phone.value)}
+              </a>
+            ) : null}
+            {email ? (
+              <a href={email.href} className="site-menu-mail">
+                {t(email.value)}
+              </a>
+            ) : null}
+            <div className="site-menu-social">
+              {telegram ? (
+                <a href={telegram.href} target="_blank" rel="noopener noreferrer">
+                  <PaperPlaneTilt size={20} aria-hidden="true" />
+                  Telegram
+                </a>
+              ) : null}
+              {instagram ? (
+                <a href={instagram.href} target="_blank" rel="noopener noreferrer">
+                  <InstagramLogo size={20} aria-hidden="true" />
+                  Instagram
+                </a>
+              ) : null}
+            </div>
+            <p className="site-menu-copy">
+              © {new Date().getFullYear()} {t(BRAND.full)}
+            </p>
+          </div>
         </div>
-        <Link
-          to="/"
-          hash="catalog"
-          className="site-menu-action"
-          onClick={(event) => {
-            setMenuOpen(false);
-            goToSection(event, "catalog");
-          }}
-        >
-          {t(FIND_CLINIC)}
-          <span>
-            <ArrowIcon />
-          </span>
-        </Link>
-      </nav>
+      </div>
     </header>
   );
 }

@@ -372,6 +372,9 @@ async function resolvePage(urlPath: string): Promise<Page> {
     );
   }
   if (path === "/checker/results") return simplePage(path, `Health Checker results | ${SITE_NAME}`, HOME_DESCRIPTION, false);
+  // A visitor's own saved clinics and comparison: real pages, kept out of search.
+  if (path === "/saved") return simplePage(path, `Saved clinics | ${SITE_NAME}`, HOME_DESCRIPTION, false);
+  if (path === "/compare") return simplePage(path, `Compare clinics | ${SITE_NAME}`, HOME_DESCRIPTION, false);
   if (path.startsWith("/cabinet")) return simplePage(path, `Clinic cabinet | ${SITE_NAME}`, HOME_DESCRIPTION, false);
   if (path.startsWith("/moderation")) return simplePage(path, `Модерация | ${SITE_NAME}`, HOME_DESCRIPTION, false);
   return simplePage(path, `Page not found | ${SITE_NAME}`, HOME_DESCRIPTION, false, 404);

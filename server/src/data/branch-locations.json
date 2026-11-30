@@ -1,0 +1,205 @@
+{
+  "about": "Map points for branches whose clinic has not set one in the cabinet. Keyed by branch id; a point the clinic sets itself always wins. Each point was checked by hand against the branch address.",
+  "branches": {
+    "cmumf6v9z000js2ecxpnwz1fx": {
+      "label": "AKFA Medline University Hospital — Toshkent, Olmazor, Kichik Halqa yoʻli 5A",
+      "lat": 41.3428743,
+      "lng": 69.2088489
+    },
+    "cmvt4qbdg001os2axil7oi06q": {
+      "label": "ALTO MEDICAL — г. Ташкент, Яккасарайский р-н, ул. Мирабад, 60В",
+      "lat": 41.29303,
+      "lng": 69.268851
+    },
+    "cmv7vm5iq000ss23k7lr9fuv8": {
+      "label": "American Hospital — Iqbol street 14 — Ташкентская область, Ташкентский район, ул. Икбол 14",
+      "lat": 41.373555,
+      "lng": 69.324106
+    },
+    "cmwek9i9u006gs26wiv4uix60": {
+      "label": "Asia Tour Elite office — Yashnabad — г. Ташкент, Яшнабадский район, ул. Чигил, 32А",
+      "lat": 41.298382,
+      "lng": 69.338159
+    },
+    "cmv7wrhla00cks23kl8fqewe5": {
+      "label": "BIO NUR MED SERVIS — Samarkand — Самаркандская область, г. Самарканд, ул. Катта Узбек тракти, 16",
+      "lat": 39.687306,
+      "lng": 67.007262
+    },
+    "cmvt4npgb000ls2axhmmbr6r2": {
+      "label": "CITYMED Clinic — г. Ташкент, Шайхантахурский р-н, ул. Фараби, 415",
+      "lat": 41.349839,
+      "lng": 69.188213
+    },
+    "cmwejvmxx005ns26wz6vqt9vs": {
+      "label": "De Factum Central — г. Ташкент, Юнусабадский район, ул. Осиё, 86А",
+      "lat": 41.328434,
+      "lng": 69.279934
+    },
+    "cmwejw48z005ps26wqupd1yiw": {
+      "label": "De Factum Megapolis — г. Ташкент, Юнусабадский район, массив Юнусабад-13, 1А",
+      "lat": 41.366623,
+      "lng": 69.294024
+    },
+    "cmwejwlaz005rs26w3uotww6g": {
+      "label": "De Factum Mirabad / De Factum Kids — г. Ташкент, Мирабадский район, ул. Авлиё-Ота, 1/2",
+      "lat": 41.292484,
+      "lng": 69.274659
+    },
+    "cmw27d99r000ks2qdm4m8tcxw": {
+      "label": "Dentora Global Dental Care — Nest One — г. Ташкент, ул. Ислама Каримова, 1-А, комплекс Nest One, блок E, 2-й этаж",
+      "lat": 41.312204,
+      "lng": 69.252869
+    },
+    "cmumfb22z001rs2ecobzgi8cd": {
+      "label": "Sebzor (main clinic) — Тошкент ш., Олмазор тумани, Себзор массиви, 1-уй",
+      "lat": 41.330124,
+      "lng": 69.248149
+    },
+    "cmumfb2d3001ts2eczvvwhewe": {
+      "label": "Okhunboboev branch — Тошкент ш., Олмазор тумани, Келес йўли кўчаси, 166Б/132А-уй",
+      "lat": 41.379086,
+      "lng": 69.2205
+    },
+    "cmv7wvtju00dps23k7ljtdtxg": {
+      "label": "Dynasty Dental Clinic — Mirzo-Ulugbek District — г. Ташкент, Мирзо-Улугбекский р-н, ул. Асака, 35",
+      "lat": 41.316524,
+      "lng": 69.303548
+    },
+    "cmvf15ib300c6s21x06o3w0w0": {
+      "label": "EZGU NIYAT — Shaykhantakhur — г. Ташкент, Шайхантахурский район, ул. Алмазар (Батыра Закирова), 4; ориентир — метро «Пахтакор»",
+      "lat": 41.316175,
+      "lng": 69.255366
+    },
+    "cmveyo9vq0023s21x5wu09q0c": {
+      "label": "Global International Hospital — Sergeli — г. Ташкент, Сергелийский р-н, ул. Янги Сергели 100",
+      "lat": 41.217442,
+      "lng": 69.224986
+    },
+    "cmv7vxqzw0033s23kc9orvzkh": {
+      "label": "K-DAVO Korean Medical Centre — Yunusabad — г. Ташкент, Юнусабадский район, ул. Богишамол, 235А / ул. Гуллола, 25 (ориентир: ТашПМИ / СамМИ)",
+      "lat": 41.358075,
+      "lng": 69.336473
+    },
+    "cmvexw3o300g0s23khlpcpwxj": {
+      "label": "Kimyo University Hospital — г. Ташкент, Чиланзарский р-н, ул. Бунёдкор, 19",
+      "lat": 41.258197,
+      "lng": 69.19084
+    },
+    "cmwhm5f060005s2udhaqis2f4": {
+      "label": "Main branch, Tashkent — г. Ташкент, Мирзо-Улугбекский район, ул. Буюк Ипак Йули, 160А",
+      "lat": 41.327906,
+      "lng": 69.344918
+    },
+    "cmwhm5f1e0007s2udpisi7lni": {
+      "label": "Tashkent, Mirzo Ulugbek St — г. Ташкент, ул. Мирзо Улугбека, 85",
+      "lat": 41.343896,
+      "lng": 69.344278
+    },
+    "cmwhm5f220009s2udh3lxo7xe": {
+      "label": "Samarkand — г. Самарканд, ул. Дахбет, 39",
+      "lat": 39.667222,
+      "lng": 66.970494
+    },
+    "cmwhm5f3l000ds2udbw7hlc61": {
+      "label": "Karshi — г. Карши, ул. Ислама Каримова, 297",
+      "lat": 38.861231,
+      "lng": 65.797326
+    },
+    "cmwhm5f4b000fs2ud95o5v6zh": {
+      "label": "Fergana — г. Фергана, ул. Аксув, 11",
+      "lat": 40.372198,
+      "lng": 71.792998
+    },
+    "cmwhm5f51000hs2udou19f3au": {
+      "label": "Bukhara — г. Бухара, ул. Хофиз Таниш Бухорий, 25/26",
+      "lat": 39.769866,
+      "lng": 64.436811
+    },
+    "cmvf2rggq00e6s21xm3ej9fia": {
+      "label": "La Tiva Istirohat — г. Ташкент, Шайхантахурский р-н, ул. Истирохат, 258",
+      "lat": 41.327526,
+      "lng": 69.184264
+    },
+    "cmvf2rsqj00e8s21x53h7szlt": {
+      "label": "La Tiva Mirzo Ulugbek — г. Ташкент, Мирзо-Улугбекский р-н, проспект Мирзо Улугбека, 26",
+      "lat": 41.351263,
+      "lng": 69.353363
+    },
+    "cmveyv13l003xs21x8lab3u3h": {
+      "label": "Medion Clinic — ул. Зульфияханум 18 (1 этаж), Шайхантахурский р-н",
+      "lat": 41.329391,
+      "lng": 69.258458
+    },
+    "cmveyvt68003zs21xze3zoisv": {
+      "label": "Medion Dental Care — ул. Зульфияханум 18 (4 этаж), Шайхантахурский р-н",
+      "lat": 41.329301,
+      "lng": 69.257458
+    },
+    "cmveyvv9w0041s21x129ir1og": {
+      "label": "Medion Aesthetics & SPA — ул. Зульфияханум 18 (5–6 этаж), Шайхантахурский р-н",
+      "lat": 41.329301,
+      "lng": 69.257458
+    },
+    "cmveyw30y0043s21x3fwo99ow": {
+      "label": "Medion Family Hospital — ул. Истирохат 258 (кв. Ипакчи), Шайхантахурский р-н",
+      "lat": 41.327414,
+      "lng": 69.184253
+    },
+    "cmveyw5560045s21xz4hukc2h": {
+      "label": "Medion Innovation — ул. Абдуллы Кадыри 39/1 (ориентир кафе «Floriya»)",
+      "lat": 41.326695,
+      "lng": 69.249275
+    },
+    "cmv7wn3ni00bhs23k3zb10cml": {
+      "label": "Meros International Hospital — Samarkand — г. Самарканд, ул. Али Кушчи, 62",
+      "lat": 39.654136,
+      "lng": 66.910442
+    },
+    "cmwbx3i83003ys26wpxrxhwno": {
+      "label": "Nano Medical Clinic — Almazar — г. Ташкент, Алмазарский район, ул. Талабалар, 52",
+      "lat": 41.348147,
+      "lng": 69.215013
+    },
+    "cmvt63ng9000as236b8lafskl": {
+      "label": "ProfMedService — г. Ташкент, Юнусабадский р-н, ул. Амира Темура, 119А (ориентир — метро «Шахристан»)",
+      "lat": 41.353855,
+      "lng": 69.287754
+    },
+    "cmwg5ryy6007is26wavwourns": {
+      "label": "ReGen Tashkent — Yashnabad — г. Ташкент, Яшнабадский район, ул. Паркент, 7, дом 2",
+      "lat": 41.30602,
+      "lng": 69.334857
+    },
+    "cmv7x13h700f5s23kf2b2p7w6": {
+      "label": "SADAF Dental Clinic — Mirzo-Ulugbek District — г. Ташкент, Мирзо-Улугбекский район, ул. Мирзо Улугбека, 51Б",
+      "lat": 41.324527,
+      "lng": 69.323084
+    },
+    "cmv7vtt2r001ts23k5tp5c7tp": {
+      "label": "Shox International Hospital — Yakkasaray — г. Ташкент, Яккасарайский район, ул. Кичик Халка Йули, 70А",
+      "lat": 41.269222,
+      "lng": 69.263049
+    },
+    "cmvf0znrx009ys21x77r51z7i": {
+      "label": "Sinomed MD International Hospital — Almazar — г. Ташкент, Алмазарский район, ул. Тахтапуль Дарвоза, 341А",
+      "lat": 41.343147,
+      "lng": 69.258563
+    },
+    "cmw6ae3zq0016s2zgcmt73iil": {
+      "label": "TASHKENT MEDICAL PARK — Uchtepa — г. Ташкент, Учтепинский район, 12 квартал, ул. М. Шайхзода, 7",
+      "lat": 41.280459,
+      "lng": 69.189435
+    },
+    "cmvf304dw00fis21xbk8a114d": {
+      "label": "Women's Life Clinic — г. Ташкент, Яшнабадский р-н, ул. Олтинтепа, 32",
+      "lat": 41.31069,
+      "lng": 69.32689
+    },
+    "cmv7wg3ki009rs23kc5lksoyp": {
+      "label": "ZARMED Pratiksha — Samarkand — г. Самарканд, ул. Исаева, 16",
+      "lat": 39.648669,
+      "lng": 66.946781
+    }
+  }
+}

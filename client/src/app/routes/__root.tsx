@@ -58,8 +58,9 @@ function RootShell() {
   const isWorkspace = pathname.startsWith("/cabinet") || pathname.startsWith("/moderation");
   const isSignIn = pathname === "/cabinet/login" || pathname === "/moderation/login";
   const isHome = pathname === "/";
-  // Clinic and branch pages lay out their own width (full-width bars, the site's gutters).
-  const isClinicPage = /^\/clinics\/[^/]+/.test(pathname);
+  // Clinic and branch pages lay out their own width (full-width bars, the site's gutters); so do the saved clinics and
+  // the comparison, whose bar at the bottom would sit under the checker bubble.
+  const isClinicPage = /^\/clinics\/[^/]+/.test(pathname) || pathname === "/saved" || pathname === "/compare";
 
   // The cabinet and the moderation desk have their own frame (a sidebar instead of the site header and footer);
   // their sign-in pages fill the screen on their own.

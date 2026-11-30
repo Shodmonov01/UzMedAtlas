@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { ImageSquare, UploadSimple } from "@phosphor-icons/react";
 import type { Specialty } from "@/shared/api/client";
 import {
   addClinicCertificate,
@@ -117,6 +118,9 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [logoUrl, setLogoUrl] = useState(clinic.logoUrl || "");
+  const [logoBusy, setLogoBusy] = useState(false);
+  useEffect(() => setLogoUrl(clinic.logoUrl || ""), [clinic.logoUrl]);
   const [draftSavedAt, setDraftSavedAt] = useState<Date | null>(null);
   const [languages, setLanguages] = useState(clinic.languages?.length ? clinic.languages : ["ru", "en"]);
   const [specialtyIds, setSpecialtyIds] = useState(clinic.specialtyIds || []);
@@ -349,39 +353,66 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
                   disabled={locked}
                 />
               </Field>
-              <Field label="Logo (link)" hint="Or upload a file with “Upload logo” below, up to 2 MB">
-                <input name="logoUrl" className="field" defaultValue={clinic.logoUrl || ""} disabled={locked} />
-              </Field>
+              {/* The logo is picked as a file (PNG, JPG, WEBP or SVG) and saved at once; no link to type. */}
+              <div className="ws-field">
+                <span className="ws-field-label">Logo</span>
+                <div className="wz-logo">
+                  <span className="wz-logo-preview">
+                    {logoUrl ? <img src={logoUrl} alt="" /> : <ImageSquare size={28} weight="duotone" />}
+                  </span>
+                  {!locked ? (
+                    <div className="wz-logo-actions">
+                      <label className={`btn btn-ghost cursor-pointer${logoBusy ? " pointer-events-none opacity-60" : ""}`}>
+                        <UploadSimple size={17} weight="bold" />
+                        {logoBusy ? "Uploading…" : logoUrl ? "Choose another file" : "Choose a file"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          className="hidden"
+                          disabled={logoBusy}
+                          onChange={async (e) => {
+                            const input = e.target;
+                            const file = input.files?.[0];
+                            if (!file) return;
+                            if (file.size > 2 * 1024 * 1024) {
+                              setError("Logo: 2 MB at most");
+                              input.value = "";
+                              return;
+                            }
+                            setLogoBusy(true);
+                            try {
+                              const url = await uploadCabinetFile(file, "logo");
+                              setLogoUrl(url);
+                              await save({ logoUrl: url });
+                            } catch {
+                              setError("Upload failed");
+                            } finally {
+                              setLogoBusy(false);
+                              input.value = "";
+                            }
+                          }}
+                        />
+                      </label>
+                      {logoUrl && !logoBusy ? (
+                        <button
+                          type="button"
+                          className="btn btn-ghost is-danger"
+                          onClick={async () => {
+                            setLogoUrl("");
+                            await save({ logoUrl: null });
+                          }}
+                        >
+                          Remove
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+                <span className="ws-field-hint">PNG, JPG, WEBP or SVG, up to 2 MB. It is saved as soon as you pick it.</span>
+                <input type="hidden" name="logoUrl" value={logoUrl} />
+              </div>
             </div>
-            {!locked ? (
-                <FormActions locked={locked} saving={saving} onContinue={markContinue} savedAt={draftSavedAt}>
-                <label className="btn btn-ghost cursor-pointer">
-                  Upload logo
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      if (file.size > 2 * 1024 * 1024) {
-                        setError("Logo: 2 MB at most");
-                        e.target.value = "";
-                        return;
-                      }
-                      try {
-                        const url = await uploadCabinetFile(file, "logo");
-                        await save({ logoUrl: url });
-                      } catch {
-                        setError("Upload failed");
-                      } finally {
-                        e.target.value = "";
-                      }
-                    }}
-                  />
-                </label>
-                </FormActions>
-            ) : null}
+            {!locked ? <FormActions locked={locked} saving={saving} onContinue={markContinue} savedAt={draftSavedAt} /> : null}
           </form>
         ) : null}
 

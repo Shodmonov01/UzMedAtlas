@@ -1,6 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { SaveClinicButton } from "@/shared/ui/SaveClinicButton";
+import { ListBullets, MapTrifold, NavigationArrow, X } from "@phosphor-icons/react";
+import { formatDistance, nearestPoint, type LatLng } from "@/shared/lib/geo";
+import { CatalogMap } from "./CatalogMap";
 import { CITY_LABELS, fetchClinics, fetchSpecialties, type ClinicListItem } from "@/shared/api/client";
 import { SelectField } from "@/shared/ui/SelectField";
 import { languageName } from "@/widgets/clinic-profile/ClinicProfile";
@@ -108,8 +112,38 @@ export function ClinicCatalog({ search, onPatchSearch, onClearSearch }: Props) {
       }),
   });
 
-  const medical = (clinics.data ?? []).filter((clinic) => !isTourism(clinic));
+  // Kept stable between renders (typing in the search box must not refit the map).
+  const found = useMemo(() => (clinics.data ?? []).filter((clinic) => !isTourism(clinic)), [clinics.data]);
   const tourism = (clinics.data ?? []).filter(isTourism);
+
+  // List or map, and "nearest to me": the visitor's place stays in this browser (never in the URL or sent anywhere);
+  // with it the clinics are ordered by their closest branch and every tile shows how far it is.
+  const [view, setView] = useState<"list" | "map">("list");
+  const [here, setHere] = useState<LatLng | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState(false);
+  const away = useMemo(() => (here ? new Map(found.map((clinic) => [clinic.id, nearestPoint(clinic.points, here)?.km ?? null])) : null), [found, here]);
+  const medical = useMemo(() => (away ? [...found].sort((a, b) => (away.get(a.id) ?? Infinity) - (away.get(b.id) ?? Infinity)) : found), [found, away]);
+
+  function locate() {
+    if (!navigator.geolocation) {
+      setGeoError(true);
+      return;
+    }
+    setLocating(true);
+    setGeoError(false);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setHere({ lat: position.coords.latitude, lng: position.coords.longitude });
+        setLocating(false);
+      },
+      () => {
+        setGeoError(true);
+        setLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
+    );
+  }
 
   useEffect(() => {
     setQ(search.q || "");
@@ -331,14 +365,57 @@ export function ClinicCatalog({ search, onPatchSearch, onClearSearch }: Props) {
           ) : null}
 
           {medical.length ? (
-            <div className="clinic-tiles">
-              {medical.slice(0, shown).map((clinic) => (
-                <ClinicTile key={clinic.id} clinic={clinic} />
-              ))}
+            <div className="catalog-tools">
+              <div className="catalog-views" role="group" aria-label={t({ ru: "Вид", uz: "Koʻrinish", en: "View" })}>
+                <button type="button" aria-pressed={view === "list"} className={view === "list" ? "is-active" : undefined} onClick={() => setView("list")}>
+                  <ListBullets size={18} weight="bold" aria-hidden="true" />
+                  {t({ ru: "Список", uz: "Roʻyxat", en: "List" })}
+                </button>
+                <button type="button" aria-pressed={view === "map"} className={view === "map" ? "is-active" : undefined} onClick={() => setView("map")}>
+                  <MapTrifold size={18} weight="bold" aria-hidden="true" />
+                  {t({ ru: "Карта", uz: "Xarita", en: "Map" })}
+                </button>
+              </div>
+              {here ? (
+                <button type="button" className="catalog-near is-on" onClick={() => setHere(null)} aria-label={t({ ru: "Убрать сортировку по расстоянию", uz: "Masofa boʻyicha saralashni olib tashlash", en: "Stop sorting by distance" })}>
+                  <NavigationArrow size={17} weight="fill" aria-hidden="true" />
+                  <NearLabel long={t(NEAR_LONG)} short={t(NEAR_SHORT)} />
+                  <X size={15} weight="bold" aria-hidden="true" />
+                </button>
+              ) : (
+                <button type="button" className="catalog-near" onClick={locate} disabled={locating}>
+                  <NavigationArrow size={17} weight="bold" aria-hidden="true" />
+                  {locating ? (
+                    <NearLabel long={t({ ru: "Определяем место…", uz: "Joylashuv aniqlanmoqda…", en: "Finding you…" })} short={t({ ru: "Ищем…", uz: "Qidirilmoqda…", en: "Finding…" })} />
+                  ) : (
+                    <NearLabel long={t(NEAR_LONG)} short={t(NEAR_SHORT)} />
+                  )}
+                </button>
+              )}
+              {geoError ? (
+                <p className="catalog-near-error" role="status">
+                  {t({
+                    ru: "Не удалось определить ваше место. Разрешите доступ к геолокации в браузере и попробуйте снова.",
+                    uz: "Joylashuvingizni aniqlab boʻlmadi. Brauzerda joylashuvga ruxsat bering va qayta urinib koʻring.",
+                    en: "We couldn't find your location. Allow location access in your browser and try again.",
+                  })}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
-          {medical.length > shown ? (
+          {medical.length && view === "map" ? <CatalogMap clinics={medical} here={here} /> : null}
+
+          {medical.length && view === "list" ? (
+            <div className="clinic-tiles">
+              {medical.slice(0, shown).map((clinic) => {
+                const km = away?.get(clinic.id);
+                return <ClinicCard key={clinic.id} clinic={clinic} distance={km != null ? formatDistance(km, lang) : undefined} />;
+              })}
+            </div>
+          ) : null}
+
+          {view === "list" && medical.length > shown ? (
             <div className="catalog-more">
               <button type="button" className="pill-btn is-outline" onClick={() => setShown((n) => n + PAGE)}>
                 {t({ ru: "Показать ещё", uz: "Yana koʻrsatish", en: "Show more" })}
@@ -369,7 +446,7 @@ export function ClinicCatalog({ search, onPatchSearch, onClearSearch }: Props) {
               </div>
               <div className="clinic-tiles">
                 {tourism.map((clinic) => (
-                  <ClinicTile key={clinic.id} clinic={clinic} />
+                  <ClinicCard key={clinic.id} clinic={clinic} />
                 ))}
               </div>
             </div>
@@ -472,8 +549,34 @@ export function ClinicCatalog({ search, onPatchSearch, onClearSearch }: Props) {
   );
 }
 
+/** "Nearest to me": the full words on wide screens, one short word on phones so the row stays on one line. */
+const NEAR_LONG: Text = { ru: "Ближайшие ко мне", uz: "Menga eng yaqin", en: "Nearest to me" };
+const NEAR_SHORT: Text = { ru: "Рядом", uz: "Yaqin", en: "Nearby" };
+
+function NearLabel({ long, short }: { long: string; short: string }) {
+  return (
+    <>
+      <span className="catalog-near-long">{long}</span>
+      <span className="catalog-near-short">{short}</span>
+    </>
+  );
+}
+
+/** A clinic tile with the save heart over its photo. The heart sits beside the link, not in it (a button cannot be
+ *  inside a link); `footer` adds a row under the tile, such as the compare switch on the saved page. */
+export function ClinicCard({ clinic, footer, distance }: { clinic: ClinicListItem; footer?: ReactNode; distance?: string }) {
+  const { lang } = useLang();
+  return (
+    <div className="clinic-card">
+      <ClinicTile clinic={clinic} distance={distance} />
+      <SaveClinicButton slug={clinic.slug} name={clinicName(clinic, lang)} className="clinic-card-save" />
+      {footer}
+    </div>
+  );
+}
+
 /** A real cover photo; the seeded SVG drawings stand in for missing photos and get the brand cover instead. */
-function ClinicTile({ clinic }: { clinic: ClinicListItem }) {
+function ClinicTile({ clinic, distance }: { clinic: ClinicListItem; distance?: string }) {
     const { lang, t } = useLang();
     const name = clinicName(clinic, lang);
     const photo = clinic.photos?.[0]?.url;
@@ -507,6 +610,12 @@ function ClinicTile({ clinic }: { clinic: ClinicListItem }) {
               </svg>
               {cityName(lang, clinic.city)}
             </span>
+            {distance ? (
+              <span className="clinic-tile-distance">
+                <NavigationArrow size={13} weight="fill" aria-hidden="true" />
+                {distance}
+              </span>
+            ) : null}
             {meta.length ? <span>{meta.join(" · ")}</span> : null}
           </p>
           <p className="clinic-tile-text">{localText(lang, clinic, "description")}</p>
@@ -548,6 +657,6 @@ function isTourism(clinic: ClinicListItem) {
   return isTourismCompany(clinic.specialties);
 }
 
-function hasPhoto(url?: string | null): url is string {
+export function hasPhoto(url?: string | null): url is string {
   return Boolean(url) && !url!.toLowerCase().endsWith(".svg");
 }

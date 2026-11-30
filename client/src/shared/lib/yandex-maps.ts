@@ -1,9 +1,12 @@
 /** Minimal Yandex Maps JS API 2.1 typings used by BranchMap */
 
 export type YMapsCoords = [number, number]; // [lat, lng]
+export type YMapsBounds = [YMapsCoords, YMapsCoords];
 
 export type YMapsMap = {
   destroy: () => void;
+  setBounds: (bounds: YMapsBounds, options?: { checkZoomRange?: boolean; zoomMargin?: number | number[]; duration?: number }) => Promise<void>;
+  behaviors: { disable: (names: string | string[]) => void };
   setCenter: (center: YMapsCoords, zoom?: number) => void;
   getZoom: () => number;
   container: {
@@ -19,6 +22,7 @@ export type YMapsMap = {
 };
 
 export type YMapsPlacemark = {
+  options: { set: (key: string, value: unknown) => void };
   geometry: {
     setCoordinates: (coords: YMapsCoords) => void;
     getCoordinates: () => YMapsCoords;
@@ -26,6 +30,12 @@ export type YMapsPlacemark = {
   events: {
     add: (event: string, handler: () => void) => void;
   };
+};
+
+export type YMapsClusterer = {
+  add: (objects: unknown) => void;
+  removeAll: () => void;
+  getBounds: () => YMapsBounds | null;
 };
 
 export type YMapsGeoObject = {
@@ -43,8 +53,9 @@ export type YMapsApi = {
   Placemark: new (
     coords: YMapsCoords,
     properties?: Record<string, unknown>,
-    options?: { draggable?: boolean; preset?: string },
+    options?: { draggable?: boolean; preset?: string; iconColor?: string; zIndex?: number },
   ) => YMapsPlacemark;
+  Clusterer: new (options?: Record<string, unknown>) => YMapsClusterer;
   geocode: (
     query: YMapsCoords | string,
     options?: { results?: number; lang?: string },
