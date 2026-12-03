@@ -5,6 +5,7 @@ import { SaveClinicButton } from "@/shared/ui/SaveClinicButton";
 import { ListBullets, MapTrifold, NavigationArrow, X } from "@phosphor-icons/react";
 import { formatDistance, nearestPoint, type LatLng } from "@/shared/lib/geo";
 import { CatalogMap } from "./CatalogMap";
+import { HotelPartners } from "./HotelPartners";
 import { CITY_LABELS, fetchClinics, fetchSpecialties, type ClinicListItem } from "@/shared/api/client";
 import { SelectField } from "@/shared/ui/SelectField";
 import { languageName } from "@/widgets/clinic-profile/ClinicProfile";
@@ -451,6 +452,8 @@ export function ClinicCatalog({ search, onPatchSearch, onClearSearch }: Props) {
               </div>
             </div>
           ) : null}
+
+          <HotelPartners />
         </div>
       </div>
 

@@ -429,7 +429,7 @@ html.is-menu-open { overflow: hidden; }
 
 /* ---------- Catalog ---------- */
 .catalog { padding: clamp(80px, 9vw, 140px) 0 clamp(104px, 11vw, 176px); }
-#catalog, #medtourism, #team { scroll-margin-top: 0; }
+#catalog, #medtourism, #hotels, #team { scroll-margin-top: 0; }
 .catalog-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
 .catalog-count { padding-bottom: 8px; color: var(--muted); font-size: 16px; font-weight: 500; }
 
@@ -579,6 +579,21 @@ html.is-menu-open { overflow: hidden; }
 .catalog-tourism-head p { color: var(--muted); font-size: 15px; line-height: 1.55; }
 .catalog-tourism-head .eyebrow { background: white; }
 .catalog-more > p { color: var(--muted); font-size: 13px; font-weight: 600; }
+/* Partner hotels under the travel partners: none yet, so one white card says they are coming (a bed in a paper tile,
+   a softly pulsing green dot). */
+.hotels-soon { display: flex; align-items: center; gap: clamp(16px, 2vw, 24px); padding: clamp(20px, 2.4vw, 28px); border-radius: 26px; background: white;
+  box-shadow: 0 0 0 1px #0b2a3d0f, 0 24px 48px -36px #0b2a3d59; }
+.hotels-soon-icon { display: grid; place-items: center; flex-shrink: 0; width: 64px; height: 64px; border-radius: 20px; background: var(--paper); color: var(--accent-deep); }
+.hotels-soon-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hotels-soon-title { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: clamp(18px, 1.5vw, 21px); font-weight: 700; letter-spacing: -.02em; }
+.hotels-soon-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 0 #57bf8c80; animation: hotels-pulse 2.2s ease-out infinite; }
+.hotels-soon-text { color: var(--muted); font-size: 15px; line-height: 1.55; }
+@keyframes hotels-pulse { 70% { box-shadow: 0 0 0 8px #57bf8c00; } 100% { box-shadow: 0 0 0 0 #57bf8c00; } }
+@media (prefers-reduced-motion: reduce) { .hotels-soon-dot { animation: none; } }
+@media (max-width: 639px) {
+  .hotels-soon { align-items: flex-start; }
+  .hotels-soon-icon { width: 52px; height: 52px; border-radius: 16px; }
+}
 @media (max-width: 1100px) {
   .clinic-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

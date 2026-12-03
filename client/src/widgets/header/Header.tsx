@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
-import { AirplaneTilt, Buildings, Heart, InstagramLogo, PaperPlaneTilt, UsersThree, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { AirplaneTilt, Bed, Buildings, Heart, InstagramLogo, PaperPlaneTilt, UsersThree, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { ScrollTrigger, glideTo, gsap, useGSAP } from "@/shared/lib/gsap";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { LanguageSwitch } from "@/shared/ui/LanguageSwitch";
@@ -12,6 +12,7 @@ import { CONTACTS } from "@/widgets/home/Contacts";
 const SECTIONS: { id: string; label: Text; icon: PhosphorIcon }[] = [
   { id: "medtourism", label: { ru: "Медтуризм", uz: "Tibbiy turizm", en: "Medical travel" }, icon: AirplaneTilt },
   { id: "catalog", label: { ru: "Каталог клиник", uz: "Klinikalar", en: "Clinics" }, icon: Buildings },
+  { id: "hotels", label: { ru: "Отели", uz: "Mehmonxonalar", en: "Hotels" }, icon: Bed },
   { id: "team", label: { ru: "Команда", uz: "Jamoa", en: "Team" }, icon: UsersThree },
 ];
 const FIND_CLINIC: Text = { ru: "Найти клинику", uz: "Klinika topish", en: "Find a clinic" };
