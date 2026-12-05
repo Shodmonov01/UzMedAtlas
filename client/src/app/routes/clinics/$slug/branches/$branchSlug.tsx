@@ -13,6 +13,7 @@ import { yandexPointUrl, yandexRouteUrl } from "@/shared/lib/yandex-maps";
 import { clinicName as nameOf, countWord, localText, useLang, type Lang, type Text } from "@/shared/i18n/lang";
 import { LeadForm } from "@/widgets/lead-form/LeadForm";
 import {
+  ActionTiles,
   CheckList,
   ContactCard,
   DoctorList,
@@ -32,7 +33,6 @@ import {
   ReadMore,
   SectionBar,
   ServicesList,
-  socialHref,
   splitPoints,
   telHref,
   splitPhones,
@@ -267,11 +267,9 @@ function BranchDetailPage() {
                   </div>
                 ) : null}
                 {mapsUrl ? (
-                  <a href={hasCoords ? yandexRouteUrl(lat, lng) : mapsUrl} target="_blank" rel="noreferrer" className="pill-btn is-light">
+                  <a href={hasCoords ? yandexRouteUrl(lat, lng) : mapsUrl} target="_blank" rel="noreferrer" className="cp-btn">
+                    <Icon name="route" size={18} />
                     {hasCoords ? t(L.route) : t(L.openMap)}
-                    <span className="pill-btn-icon">
-                      <Icon name="route" size={17} />
-                    </span>
                   </a>
                 ) : null}
               </div>
@@ -280,48 +278,27 @@ function BranchDetailPage() {
 
           <div className="cp-hero-body">
             <div className="cp-id">
-              <div className="cp-id-top">
-                <ClinicLogo src={data.clinic?.logoUrl} name={clinicName} className="h-16 rounded-[18px] md:h-[76px]" wide />
+              <ClinicLogo src={data.clinic?.logoUrl} name={clinicName} className="h-14 rounded-[16px] md:h-[72px] md:rounded-[18px]" wide />
+              <div className="cp-id-text">
                 <Link to="/clinics/$slug" params={{ slug }} className="cp-badge is-link">
                   <Icon name="building" size={15} />
                   {t(L.branchOf)} · {clinicName}
                 </Link>
-              </div>
-
-              <h1 className="cp-title">{name}</h1>
-
-              <MetaLine items={meta} />
-
-              {description ? <p className="cp-intro">{description}</p> : null}
-
-              <div className="cp-hero-actions">
-                <a href="#lead" className="pill-btn is-ink">
-                  {t(L.request)}
-                  <span className="pill-btn-icon">
-                    <ArrowIcon />
-                  </span>
-                </a>
-                {phones[0] ? (
-                  <a href={telHref(phones[0])} className="pill-btn is-outline">
-                    <Icon name="phone" size={17} />
-                    {phones[0]}
-                  </a>
-                ) : null}
-                {data.whatsapp ? (
-                  <a href={socialHref("whatsapp", data.whatsapp)} target="_blank" rel="noreferrer" className="cp-round-btn" aria-label="WhatsApp">
-                    <Icon name="chat" size={19} />
-                  </a>
-                ) : null}
-                {data.telegram ? (
-                  <a href={socialHref("telegram", data.telegram)} target="_blank" rel="noreferrer" className="cp-round-btn" aria-label="Telegram">
-                    <Icon name="send" size={19} />
-                  </a>
-                ) : null}
+                <h1 className="cp-title">{name}</h1>
+                <MetaLine items={meta} />
+                {description ? <p className="cp-intro">{description}</p> : null}
               </div>
             </div>
 
-            <HeroStats stats={stats} />
+            <div className="cp-hero-side">
+              <a href="#lead" className="cp-btn is-ink is-block is-large">
+                {t(L.request)}
+              </a>
+              <ActionTiles phone={phones[0]} whatsapp={data.whatsapp} telegram={data.telegram} />
+            </div>
           </div>
+
+          <HeroStats stats={stats} />
         </header>
       </div>
 

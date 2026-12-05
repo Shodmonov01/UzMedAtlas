@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   AirplaneTilt,
   BookOpenText,
@@ -44,7 +44,6 @@ import { ClinicLogo } from "@/shared/ui/ClinicLogo";
 import { FitImage } from "@/shared/ui/FitImage";
 import { BranchMap } from "@/shared/ui/BranchMap";
 import { PhotoLightbox, type GalleryPhoto } from "@/shared/ui/PhotoCarousel";
-import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { localText, plainText, useLang, type Lang, type Text } from "@/shared/i18n/lang";
 
 /** Building blocks shared by the public clinic page and its branch pages, so both read as one design. */
@@ -183,17 +182,16 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** Small icons get the bold weight so they stay crisp; tiles pass "duotone". */
+/** Small icons get the bold weight so they stay crisp. */
 export function Icon({ name, size = 18, weight }: { name: IconName; size?: number; weight?: IconWeight }) {
   const Glyph = ICONS[name];
   return <Glyph size={size} weight={weight || (size <= 16 ? "bold" : "regular")} aria-hidden="true" />;
 }
 
-/** A section of the page: an icon tile beside a small blue label over a large heading (with an optional count). */
+/** A section of the page: a plain heading (the count after it in grey) and an optional link on the right, as in the
+ *  iOS lists. `icon` and `kicker` are still accepted from older callers but no longer drawn. */
 export function ProfileSection({
   id,
-  icon,
-  kicker,
   title,
   count,
   aside,
@@ -210,20 +208,10 @@ export function ProfileSection({
   return (
     <section id={id} className="cp-section">
       <div className="cp-section-head">
-        <div className="cp-section-title">
-          {icon ? (
-            <span className="cp-section-icon">
-              <Icon name={icon} size={24} weight="duotone" />
-            </span>
-          ) : null}
-          <div className="min-w-0">
-            {kicker ? <p className="cp-kicker">{kicker}</p> : null}
-            <h2 className="cp-h2">
-              {title}
-              {count ? <span>{count}</span> : null}
-            </h2>
-          </div>
-        </div>
+        <h2 className="cp-h2">
+          {title}
+          {count ? <span>{count}</span> : null}
+        </h2>
         {aside}
       </div>
       {children}
@@ -231,16 +219,14 @@ export function ProfileSection({
   );
 }
 
-/** A white card with an icon tile and a small label over its text. */
+/** A white card: a small icon and a title over its text. */
 export function InfoCard({ icon, label, wide, children }: { icon: IconName; label: string; wide?: boolean; children: ReactNode }) {
   return (
     <div className={`cp-card cp-info${wide ? " is-wide" : ""}`}>
-      <div className="cp-info-head">
-        <span className="cp-tile">
-          <Icon name={icon} size={22} weight="duotone" />
-        </span>
-        <p className="cp-label">{label}</p>
-      </div>
+      <p className="cp-info-head">
+        <Icon name={icon} size={20} />
+        {label}
+      </p>
       <div className="cp-info-body">{children}</div>
     </div>
   );
@@ -359,9 +345,9 @@ export function PhotoSection({ photos, kicker, title }: { photos: GalleryPhoto[]
       title={title}
       count={photos.length}
       aside={
-        <button type="button" className="cp-head-btn" onClick={() => setIndex(0)}>
-          <Icon name="grid" size={16} />
-          {t({ ru: "Смотреть все", uz: "Barchasini koʻrish", en: "View all" })}
+        <button type="button" className="cp-see-all" onClick={() => setIndex(0)}>
+          {t({ ru: "Смотреть все", uz: "Barchasini koʻrish", en: "See all" })}
+          <Icon name="chevron" size={16} />
         </button>
       }
     >
@@ -389,21 +375,18 @@ export const PhotoMosaic = HeroGallery;
 
 export type HeroStat = { icon: IconName; value: string | number; label: string; href?: string };
 
-/** The key figures beside the name: an icon tile, a large number and its label. */
+/** The key figures in one strip, as on an App Store page: columns split by hairlines, a small icon, a large number and
+ *  its label. It scrolls sideways on phones when there are many. */
 export function HeroStats({ stats }: { stats: HeroStat[] }) {
   if (!stats.length) return null;
   return (
-    <dl className={`cp-stats has-${Math.min(stats.length, 4)}`}>
+    <dl className="cp-stats" style={{ "--n": stats.length } as CSSProperties}>
       {stats.map((stat) => {
         const body = (
           <>
-            <span className="cp-tile">
-              <Icon name={stat.icon} size={22} weight="duotone" />
-            </span>
-            <span className="cp-stat-text">
-              <strong>{stat.value}</strong>
-              <span>{stat.label}</span>
-            </span>
+            <Icon name={stat.icon} size={20} />
+            <strong>{stat.value}</strong>
+            <span>{stat.label}</span>
           </>
         );
         return (
@@ -414,6 +397,35 @@ export function HeroStats({ stats }: { stats: HeroStat[] }) {
         );
       })}
     </dl>
+  );
+}
+
+/** Ways to reach the clinic as a row of equal tiles, each an icon over a short word (as the buttons under a contact on
+ *  iPhone). Only the ones the clinic has; the save heart always ends the row. */
+export function ActionTiles({ phone, whatsapp, telegram, save }: { phone?: string | null; whatsapp?: string | null; telegram?: string | null; save?: ReactNode }) {
+  const { t } = useLang();
+  return (
+    <div className="cp-actions">
+      {phone ? (
+        <a href={telHref(phone)} className="cp-action">
+          <Icon name="phone" size={22} />
+          <span>{t({ ru: "Позвонить", uz: "Qoʻngʻiroq", en: "Call" })}</span>
+        </a>
+      ) : null}
+      {whatsapp ? (
+        <a href={socialHref("whatsapp", whatsapp)} target="_blank" rel="noreferrer" className="cp-action">
+          <Icon name="chat" size={22} />
+          <span>WhatsApp</span>
+        </a>
+      ) : null}
+      {telegram ? (
+        <a href={socialHref("telegram", telegram)} target="_blank" rel="noreferrer" className="cp-action">
+          <Icon name="send" size={22} />
+          <span>Telegram</span>
+        </a>
+      ) : null}
+      {save}
+    </div>
   );
 }
 
@@ -478,9 +490,11 @@ export function DoctorList({ doctors }: { doctors: ProfileDoctor[] }) {
   const { lang, t } = useLang();
   const [all, setAll] = useState(false);
   const shown = all ? doctors : doctors.slice(0, DOCTORS_PREVIEW);
+  // Without a single photo, a round monogram stands in for the portrait (as a contact without a picture on iPhone).
+  const compact = !doctors.some((d) => d.photoUrl);
   return (
     <>
-      <ul className="cp-doctors">
+      <ul className={`cp-doctors${compact ? " is-compact" : ""}`}>
         {shown.map((d) => {
           const name = localText(lang, d, "name");
           const role = localText(lang, d, "role");
@@ -491,23 +505,17 @@ export function DoctorList({ doctors }: { doctors: ProfileDoctor[] }) {
             <li key={d.id} className="cp-doctor">
               <div className={`cp-doctor-photo${d.photoUrl ? "" : " is-empty"}`}>
                 {d.photoUrl ? <img src={d.photoUrl} alt="" loading="lazy" /> : <span className="cp-doctor-initials">{initials(name)}</span>}
-                {years ? (
-                  <span className="cp-doctor-badge">
-                    <Icon name="briefcase" size={14} />
-                    {t({ ru: `${years} лет опыта`, uz: `${years} yil tajriba`, en: `${years} yrs experience` })}
-                  </span>
-                ) : null}
               </div>
               <div className="cp-doctor-body">
                 <h3>{name}</h3>
                 <p className="cp-doctor-role">
-                  <Icon name="stethoscope" size={15} />
                   <span>{role || " "}</span>
                 </p>
                 {/* Every card keeps the same rows (empty ones held open), so the cards line up at one height. */}
-                <p className={`cp-doctor-cat${d.category ? "" : " is-blank"}`} aria-hidden={d.category ? undefined : true}>
-                  <Icon name="award" size={15} />
-                  {d.category ? (CATEGORY_LABELS[d.category] ? t(CATEGORY_LABELS[d.category]) : d.category) : " "}
+                <p className={`cp-doctor-cat${d.category || years ? "" : " is-blank"}`} aria-hidden={d.category || years ? undefined : true}>
+                  {d.category ? <span>{CATEGORY_LABELS[d.category] ? t(CATEGORY_LABELS[d.category]) : d.category}</span> : null}
+                  {years ? <span>{t({ ru: `${years} лет опыта`, uz: `${years} yil tajriba`, en: `${years} yrs experience` })}</span> : null}
+                  {d.category || years ? null : " "}
                 </p>
                 <p className="cp-doctor-bio">{bio || " "}</p>
                 {details.length ? (
@@ -529,7 +537,7 @@ export function DoctorList({ doctors }: { doctors: ProfileDoctor[] }) {
         })}
       </ul>
       {doctors.length > DOCTORS_PREVIEW ? (
-        <button type="button" className="pill-btn is-outline cp-show-all" onClick={() => setAll((v) => !v)}>
+        <button type="button" className="cp-btn is-soft cp-show-all" onClick={() => setAll((v) => !v)}>
           {all
             ? t({ ru: "Свернуть", uz: "Yigʻish", en: "Show fewer" })
             : t({ ru: `Показать всех специалистов · ${doctors.length}`, uz: `Barcha mutaxassislar · ${doctors.length}`, en: `Show all specialists · ${doctors.length}` })}
@@ -606,9 +614,6 @@ export function ServicesList({ services }: { services: Service[] }) {
           const description = localText(lang, s, "description");
           return (
             <li key={s.id} className="cp-service">
-              <span className="cp-service-icon" aria-hidden="true">
-                <Icon name="stethoscope" size={20} weight="duotone" />
-              </span>
               <div className="cp-service-text">
                 <h3>{localText(lang, s, "name")}</h3>
                 {description ? <p>{description}</p> : null}
@@ -620,7 +625,7 @@ export function ServicesList({ services }: { services: Service[] }) {
         {!shown.length ? <li className="cp-services-empty">{t({ ru: "Ничего не нашлось", uz: "Hech narsa topilmadi", en: "Nothing found" })}</li> : null}
       </ul>
       {!needle && found.length > SERVICES_PREVIEW ? (
-        <button type="button" className="pill-btn is-outline cp-show-all" onClick={() => setAll((v) => !v)}>
+        <button type="button" className="cp-btn is-soft cp-show-all" onClick={() => setAll((v) => !v)}>
           {all
             ? t({ ru: "Свернуть", uz: "Yigʻish", en: "Show fewer" })
             : t({ ru: `Все услуги · ${found.length}`, uz: `Barcha xizmatlar · ${found.length}`, en: `All services · ${found.length}` })}
@@ -661,7 +666,7 @@ export function EquipmentGrid({ items }: { items: EquipmentItem[] }) {
                 <FitImage src={e.photoUrl} className="absolute inset-0" tolerance={0.25} />
               ) : (
                 <span className="cp-media-empty">
-                  <Icon name="cpu" size={40} weight="duotone" />
+                  <Icon name="cpu" size={36} />
                 </span>
               )}
             </div>
@@ -677,14 +682,14 @@ export function EquipmentGrid({ items }: { items: EquipmentItem[] }) {
   );
 }
 
-/** Technologies and methods: compact cards with a sparkle tile. */
+/** Technologies and methods: rows in one white card, a plain icon beside each. */
 export function FeatureGrid({ items, icon = "sparkle" }: { items: { key: string; label?: string | null; title: string; text?: string | null }[]; icon?: IconName }) {
   return (
     <ul className="cp-features">
       {items.map((item) => (
         <li key={item.key} className="cp-feature">
-          <span className="cp-tile">
-            <Icon name={icon} size={22} weight="duotone" />
+          <span className="cp-feature-icon">
+            <Icon name={icon} size={22} />
           </span>
           <div className="min-w-0">
             {item.label ? <p className="cp-label">{item.label}</p> : null}
@@ -697,14 +702,14 @@ export function FeatureGrid({ items, icon = "sparkle" }: { items: { key: string;
   );
 }
 
-/** Points with a gradient check disc, two to a row. */
+/** Points with a plain green tick, two to a row in one white card. */
 export function CheckList({ items, plain }: { items: string[]; plain?: boolean }) {
   return (
     <ul className={`cp-checks${plain ? " is-plain" : ""}`}>
       {items.map((item) => (
         <li key={item}>
           <span>
-            <Icon name="check" size={14} />
+            <Icon name="check" size={16} />
           </span>
           {item}
         </li>
@@ -736,7 +741,7 @@ export function CertificateList({ items }: { items: Certificate[] }) {
         const issued = c.receivedAt || (c.year ? String(c.year) : null);
         return (
           <li key={c.id} className="cp-cert">
-            <div className={`cp-cert-thumb${c.imageUrl ? "" : " is-icon"}`}>{c.imageUrl ? <FitImage src={c.imageUrl} className="absolute inset-0" tolerance={0.4} /> : <Icon name="seal" size={26} weight="duotone" />}</div>
+            <div className={`cp-cert-thumb${c.imageUrl ? "" : " is-icon"}`}>{c.imageUrl ? <FitImage src={c.imageUrl} className="absolute inset-0" tolerance={0.4} /> : <Icon name="seal" size={24} />}</div>
             <div className="cp-cert-body">
               <h3>{localText(lang, c, "name")}</h3>
               {issuer ? <p>{issuer}</p> : null}
@@ -777,9 +782,7 @@ export function Timeline({ items }: { items: { key: string; year?: number | null
       {items.map((item) => (
         <li key={item.key}>
           <span className="cp-timeline-year">{item.year || "—"}</span>
-          <span className="cp-timeline-dot" aria-hidden="true">
-            <Icon name="star" size={13} weight="fill" />
-          </span>
+          <span className="cp-timeline-dot" aria-hidden="true" />
           <div className="cp-timeline-body">
             <h3>{item.title}</h3>
             {item.text ? <p>{item.text}</p> : null}
@@ -817,8 +820,8 @@ export function LocationBlock({
       ) : null}
       <div className="cp-address">
         <div className="cp-address-line">
-          <span className="cp-tile">
-            <Icon name="pin" size={22} weight="duotone" />
+          <span className="cp-address-icon">
+            <Icon name="pin" size={22} />
           </span>
           <div className="min-w-0">
             <p className="cp-label">{t({ ru: "Адрес", uz: "Manzil", en: "Address" })}</p>
@@ -829,15 +832,13 @@ export function LocationBlock({
         {routeUrl || mapsUrl ? (
           <div className="cp-address-actions">
             {routeUrl ? (
-              <a className="pill-btn is-ink" href={routeUrl} target="_blank" rel="noreferrer">
+              <a className="cp-btn is-ink" href={routeUrl} target="_blank" rel="noreferrer">
+                <Icon name="route" size={18} />
                 {t({ ru: "Построить маршрут", uz: "Yoʻnalish qurish", en: "Get directions" })}
-                <span className="pill-btn-icon">
-                  <Icon name="route" size={17} />
-                </span>
               </a>
             ) : null}
             {mapsUrl ? (
-              <a className="pill-btn is-outline" href={mapsUrl} target="_blank" rel="noreferrer">
+              <a className="cp-btn is-soft" href={mapsUrl} target="_blank" rel="noreferrer">
                 {t({ ru: "Яндекс Карты", uz: "Yandex Xaritalar", en: "Yandex Maps" })}
               </a>
             ) : null}
@@ -870,7 +871,7 @@ function ContactRow({ href, icon, label, value, main, external }: { href?: strin
   const inner = (
     <>
       <i>
-        <Icon name={icon} size={21} weight="duotone" />
+        <Icon name={icon} size={20} />
       </i>
       <span className="cp-contact-text">
         <small>{label}</small>
@@ -892,7 +893,7 @@ function ContactRow({ href, icon, label, value, main, external }: { href?: strin
   );
 }
 
-/** The ink contacts card: every way to reach the clinic, each one a row with an icon tile, what it is and the value. */
+/** The contacts card: every way to reach the clinic as rows of one white list (icon, what it is, the value, a chevron). */
 export function ContactCard({
   logoUrl,
   name,
@@ -916,7 +917,7 @@ export function ContactCard({
   return (
     <div id="contacts" className="cp-contact">
       <div className="cp-contact-head">
-        <ClinicLogo src={logoUrl} name={name} className="h-12 w-12 rounded-2xl" />
+        <ClinicLogo src={logoUrl} name={name} className="h-11 w-11 rounded-[13px]" />
         <div className="min-w-0">
           <small>{label || t({ ru: "Контакты", uz: "Aloqa", en: "Contacts" })}</small>
           <strong>{name}</strong>
@@ -985,11 +986,8 @@ export function QuickContact({
             {t({ ru: `Отвечают примерно за ${responseHours} ч`, uz: `Taxminan ${responseHours} soatda javob berishadi`, en: `Usually reply within ${responseHours} h` })}
           </p>
         ) : null}
-        <a href="#lead" className="pill-btn is-ink">
+        <a href="#lead" className="cp-btn is-ink is-block">
           {cta}
-          <span className="pill-btn-icon">
-            <ArrowIcon />
-          </span>
         </a>
         {phone || whatsapp || telegram ? (
           <div className="cp-quick-row">
@@ -1082,9 +1080,6 @@ export function SectionBar({ sections, cta }: { sections: BarSection[]; cta: str
         </nav>
         <a href="#lead" className="cp-bar-cta">
           {cta}
-          <span>
-            <ArrowIcon size={15} />
-          </span>
         </a>
       </div>
     </div>
@@ -1111,11 +1106,8 @@ export function MobileDock({ cta, phone }: { cta: string; phone?: string | null 
   }, []);
   return (
     <div className={`cp-dock${hidden ? " is-hidden" : ""}`}>
-      <a href="#lead" className="pill-btn is-ink">
+      <a href="#lead" className="cp-btn is-ink">
         {cta}
-        <span className="pill-btn-icon">
-          <ArrowIcon />
-        </span>
       </a>
       {phone ? (
         <a href={telHref(phone)} className="cp-dock-call" aria-label={t({ ru: "Позвонить", uz: "Qoʻngʻiroq qilish", en: "Call" })}>
@@ -1130,8 +1122,8 @@ export function MobileDock({ cta, phone }: { cta: string; phone?: string | null 
 export function PageState({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
   return (
     <div className="wrap cp-state">
-      <span className="cp-tile is-large">
-        <Icon name="info" size={30} weight="duotone" />
+      <span className="cp-state-icon">
+        <Icon name="info" size={30} />
       </span>
       <h1>{title}</h1>
       {text ? <p>{text}</p> : null}

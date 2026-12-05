@@ -4,7 +4,20 @@ import { useLang } from "@/shared/i18n/lang";
 import { toggleSavedClinic, useSavedClinics } from "@/shared/lib/saved-clinics";
 
 /** The heart that saves a clinic for later (and for the comparison). Filled when the clinic is saved. */
-export function SaveClinicButton({ slug, name, className = "", size = 20 }: { slug: string; name: string; className?: string; size?: number }) {
+export function SaveClinicButton({
+  slug,
+  name,
+  className = "",
+  size = 20,
+  withLabel = false,
+}: {
+  slug: string;
+  name: string;
+  className?: string;
+  size?: number;
+  /** A short word ("Save" / "Saved") after the heart, for the clinic page action tiles. */
+  withLabel?: boolean;
+}) {
   const { t } = useLang();
   const saved = useSavedClinics().includes(slug);
   // The heart gives a small beat only when it is pressed, not when a saved clinic is shown.
@@ -27,7 +40,8 @@ export function SaveClinicButton({ slug, name, className = "", size = 20 }: { sl
       }}
       onAnimationEnd={() => setBeat(false)}
     >
-      <Heart size={size} weight={saved ? "fill" : "bold"} aria-hidden="true" />
+      <Heart size={size} weight={saved ? "fill" : withLabel ? "regular" : "bold"} aria-hidden="true" />
+      {withLabel ? <span aria-hidden="true">{saved ? t({ ru: "Сохранено", uz: "Saqlangan", en: "Saved" }) : t({ ru: "Сохранить", uz: "Saqlash", en: "Save" })}</span> : null}
     </button>
   );
 }

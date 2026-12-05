@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { submitClinicLead, type LeadPayload } from "@/shared/api/client";
 import { createId } from "@/shared/lib/id";
 import { useLang, type Text } from "@/shared/i18n/lang";
-import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { SelectField, type SelectOption } from "@/shared/ui/SelectField";
 
 const COUNTRIES = [
@@ -306,11 +305,8 @@ export function LeadForm({ clinicSlug, clinicName, defaultSymptoms, responseHour
             {error}
           </p>
         ) : null}
-        <button className="pill-btn is-ink" type="submit" disabled={loading}>
+        <button className="cp-btn is-ink is-block is-large" type="submit" disabled={loading}>
           {loading ? t({ ru: "Отправляем…", uz: "Yuborilmoqda…", en: "Sending…" }) : t({ ru: "Отправить заявку", uz: "Arizani yuborish", en: "Send request" })}
-          <span className="pill-btn-icon">
-            <ArrowIcon />
-          </span>
         </button>
         <p className="cp-lead-fine">
           {t({

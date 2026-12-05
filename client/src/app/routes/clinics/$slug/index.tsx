@@ -14,6 +14,7 @@ import { yandexPointUrl, yandexRouteUrl } from "@/shared/lib/yandex-maps";
 import { clinicName, countWord, localText, plainText, useLang, uzbekLetters, type Text } from "@/shared/i18n/lang";
 import { LeadForm } from "@/widgets/lead-form/LeadForm";
 import {
+  ActionTiles,
   CertificateList,
   CheckList,
   ContactCard,
@@ -38,9 +39,7 @@ import {
   ServicesList,
   Timeline,
   languageName,
-  socialHref,
   splitPoints,
-  telHref,
   splitPhones,
   type BarSection,
   type Certificate,
@@ -226,7 +225,7 @@ function ClinicDetailPage() {
       data.foundedYear ? { icon: "calendar", value: data.foundedYear, label: t({ ru: "год основания", uz: "tashkil topgan yil", en: "year founded" }) } : null,
       certificates.length ? { icon: "award", value: certificates.length, label: t({ ru: "сертификатов", uz: "sertifikat", en: "certificates" }), href: "#equipment" } : null,
     ].filter(Boolean) as HeroStat[]
-  ).slice(0, 4);
+  ).slice(0, 5);
 
   const meta = [
     { icon: "pin" as IconName, text: cities },
@@ -277,54 +276,34 @@ function ClinicDetailPage() {
 
           <div className="cp-hero-body">
             <div className="cp-id">
-              <div className="cp-id-top">
-                <ClinicLogo src={data.logoUrl} name={name} className="h-16 rounded-[18px] md:h-[76px]" wide />
+              <ClinicLogo src={data.logoUrl} name={name} className="h-14 rounded-[16px] md:h-[72px] md:rounded-[18px]" wide />
+              <div className="cp-id-text">
                 {data.medicalTourism ? (
-                  <span className="cp-badge">
+                  <p className="cp-eyebrow">
                     <Icon name="plane" size={15} />
                     {t(L.intl)}
-                  </span>
+                  </p>
                 ) : null}
-              </div>
-
-              <div>
                 <h1 className="cp-title">{name}</h1>
                 {shortName && shortName !== name ? <p className="cp-subtitle">{shortName}</p> : null}
-              </div>
-
-              <MetaLine items={meta} />
-
-              {description ? <p className="cp-intro">{description}</p> : null}
-
-              <div className="cp-hero-actions">
-                <a href="#lead" className="pill-btn is-ink">
-                  {t(L.request)}
-                  <span className="pill-btn-icon">
-                    <ArrowIcon />
-                  </span>
-                </a>
-                {phones[0] ? (
-                  <a href={telHref(phones[0])} className="pill-btn is-outline">
-                    <Icon name="phone" size={17} />
-                    {phones[0]}
-                  </a>
-                ) : null}
-                {data.whatsapp ? (
-                  <a href={socialHref("whatsapp", data.whatsapp)} target="_blank" rel="noreferrer" className="cp-round-btn" aria-label="WhatsApp">
-                    <Icon name="chat" size={19} />
-                  </a>
-                ) : null}
-                {data.telegram ? (
-                  <a href={socialHref("telegram", data.telegram)} target="_blank" rel="noreferrer" className="cp-round-btn" aria-label="Telegram">
-                    <Icon name="send" size={19} />
-                  </a>
-                ) : null}
-                <SaveClinicButton slug={data.slug} name={name} className="cp-round-btn cp-save" size={21} />
+                <MetaLine items={meta} />
               </div>
             </div>
 
-            <HeroStats stats={stats} />
+            <div className="cp-hero-side">
+              <a href="#lead" className="cp-btn is-ink is-block is-large">
+                {t(L.request)}
+              </a>
+              <ActionTiles
+                phone={phones[0]}
+                whatsapp={data.whatsapp}
+                telegram={data.telegram}
+                save={<SaveClinicButton slug={data.slug} name={name} className="cp-action" size={22} withLabel />}
+              />
+            </div>
           </div>
+
+          <HeroStats stats={stats} />
         </header>
       </div>
 
@@ -525,47 +504,28 @@ function ClinicDetailPage() {
                 {t(L.noBranches)}
               </p>
             ) : (
-              <div className="clinic-tiles cp-branches">
+              <ul className="cp-branch-list">
                 {branches.map((b) => {
                   const branchAddress = pick(b, "address");
                   return (
-                    <Link key={b.id} to="/clinics/$slug/branches/$branchSlug" params={{ slug, branchSlug: b.slug }} className="clinic-tile">
-                      <div className="clinic-tile-cover">
-                        {b.coverUrl ? (
-                          <FitImage src={b.coverUrl} className="clinic-tile-photo" />
-                        ) : (
-                          <div className="clinic-tile-placeholder">
-                            <img src="/brand/logo.svg?v=2" alt="" width={64} height={64} />
-                          </div>
-                        )}
-                      </div>
-                      <div className="clinic-tile-body">
-                        <h3>{clinicName(b)}</h3>
-                        <p className="clinic-tile-meta">
-                          <span className="clinic-tile-city">
-                            <Icon name="pin" size={14} />
-                            {cityName(lang, b.city)}
-                          </span>
-                        </p>
-                        {branchAddress ? <p className="clinic-tile-text">{branchAddress}</p> : null}
-                      </div>
-                      <p className="clinic-tile-foot">
-                        {b.phone ? (
-                          <span className="clinic-tile-reply">
-                            <Icon name="phone" size={14} />
-                            {b.phone}
-                          </span>
-                        ) : (
-                          <span />
-                        )}
-                        <span className="clinic-tile-arrow" aria-label={t(L.open)}>
-                          <ArrowIcon size={15} />
+                    <li key={b.id}>
+                      <Link to="/clinics/$slug/branches/$branchSlug" params={{ slug, branchSlug: b.slug }} className="cp-branch">
+                        <span className="cp-branch-thumb">
+                          {b.coverUrl ? <FitImage src={b.coverUrl} className="absolute inset-0" /> : <Icon name="building" size={24} />}
                         </span>
-                      </p>
-                    </Link>
+                        <span className="cp-branch-text">
+                          <strong>{clinicName(b)}</strong>
+                          <span>{[cityName(lang, b.city), branchAddress].filter(Boolean).join(" · ")}</span>
+                          {b.phone ? <small>{b.phone}</small> : null}
+                        </span>
+                        <span className="cp-branch-go" aria-label={t(L.open)}>
+                          <Icon name="chevron" size={18} />
+                        </span>
+                      </Link>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </ProfileSection>
         </div>
