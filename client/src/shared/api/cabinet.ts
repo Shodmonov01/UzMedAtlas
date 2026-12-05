@@ -1,4 +1,6 @@
+import { isAxiosError } from "axios";
 import { api } from "./client";
+import { LOGO_MAX_BYTES, UPLOAD_MAX_BYTES, UploadProblem, prepareImage } from "../lib/prepare-image";
 
 export type ClinicStatus =
   | "draft"
@@ -473,12 +475,22 @@ export async function submitCabinetClinic(id: string) {
   return data;
 }
 
+/** Uploads a file of the cabinet; a heavy photo or one in a format the server does not take is converted first.
+ *  A file that still cannot go up throws an UploadProblem (see uploadProblemText). */
 export async function uploadCabinetFile(file: File, purpose?: "logo") {
+  const ready = await prepareImage(file, purpose === "logo" ? LOGO_MAX_BYTES : UPLOAD_MAX_BYTES);
   const form = new FormData();
   if (purpose) form.append("purpose", purpose);
-  form.append("file", file);
-  const { data } = await api.post<{ url: string }>("/api/cabinet/upload", form);
-  return data.url;
+  form.append("file", ready);
+  try {
+    const { data } = await api.post<{ url: string }>("/api/cabinet/upload", form);
+    return data.url;
+  } catch (err) {
+    const code = isAxiosError(err) ? (err.response?.data as { error?: string } | undefined)?.error : undefined;
+    if (isAxiosError(err) && err.response?.status === 413) throw new UploadProblem("size", file.name);
+    if (code === "unsupported_type") throw new UploadProblem("format", file.name);
+    throw err;
+  }
 }
 
 export async function addClinicPhoto(

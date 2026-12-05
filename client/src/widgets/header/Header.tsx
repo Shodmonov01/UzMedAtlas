@@ -17,8 +17,8 @@ const SECTIONS: { id: string; label: Text; icon: PhosphorIcon }[] = [
 ];
 const FIND_CLINIC: Text = { ru: "Найти клинику", uz: "Klinika topish", en: "Find a clinic" };
 const BRAND: { title: Text; sub: Text; full: Text } = {
-  title: { ru: "Ассоциация", uz: "Assotsiatsiya", en: "Association" },
-  sub: { ru: "медицинских организаций", uz: "tibbiyot tashkilotlari", en: "of Medical Organizations" },
+  title: { ru: "Ассоциация", uz: "Tibbiyot tashkilotlari", en: "Association" },
+  sub: { ru: "медицинских организаций", uz: "assotsiatsiyasi", en: "of Medical Organizations" },
   full: { ru: "Ассоциация медицинских организаций", uz: "Tibbiyot tashkilotlari assotsiatsiyasi", en: "Association of Medical Organizations" },
 };
 // The phone menu lists the nav's sections and then the questions and the contacts further down the home page.

@@ -277,6 +277,16 @@ label.cab-btn { cursor: pointer; }
 .ce-drop small { color: var(--muted); font-size: 12px; }
 .ce-drop.is-small { padding: 16px; }
 .ce-drop.is-busy { opacity: .6; cursor: wait; }
+.ce-drop.is-over { border-color: var(--accent-deep); color: var(--accent-deep); }
+/* Photos dragged over the window (PhotoDrop): a solid sheet over the page says where they go; it lets every drag
+   event through to the window, which takes the drop wherever it lands. */
+.ce-dropsheet { position: fixed; z-index: 10050; inset: 0; padding: 16px; background: var(--paper); pointer-events: none; animation: ce-dropsheet-in .14s ease-out; }
+.ce-dropsheet-frame { display: grid; place-content: center; justify-items: center; gap: 10px; height: 100%; padding: 24px; border: 2px dashed var(--accent-deep); border-radius: 28px; background: white; color: var(--ink); text-align: center; }
+.ce-dropsheet-frame > svg { color: var(--accent-deep); }
+.ce-dropsheet-frame strong { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.ce-dropsheet-frame small { color: var(--muted); font-size: 14px; }
+@keyframes ce-dropsheet-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ce-dropsheet { animation: none; } }
 
 .ce-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .ce-photo-preview { display: grid; flex-shrink: 0; place-items: center; width: 72px; height: 72px; overflow: hidden; border-radius: 18px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); color: #9fb6c3; }
@@ -344,6 +354,17 @@ label.cab-btn { cursor: pointer; }
 .ce-photo-tools > :hover:not(:disabled) { background: #e6eef0; }
 .ce-photo-tools > button:disabled { cursor: default; opacity: .35; }
 .ce-photo-tools > .is-danger { margin-left: auto; color: var(--danger); }
+/* Reordering by dragging (useSortableGrid): a mouse picks up the whole card, a finger the handle; the picked card stays
+   as a dashed gap while a copy follows the pointer. */
+.ce-sort-hint { margin: 0 0 -4px; color: var(--muted); font-size: 13px; }
+.ce-photo-item.is-sortable { cursor: grab; user-select: none; -webkit-user-select: none; }
+.ce-photo-item.is-sortable img { -webkit-user-drag: none; }
+.ce-photo-item.is-dragging { box-shadow: inset 0 0 0 2px var(--accent-deep); background: var(--paper); }
+.ce-photo-item.is-dragging > * { opacity: .25; }
+.ce-photo-tools > .ce-photo-handle { cursor: grab; touch-action: none; }
+html.is-sorting, html.is-sorting * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+.ce-sort-ghost { position: fixed; z-index: 10040; padding: 8px; border-radius: 18px; background: white; box-shadow: 0 0 0 1px var(--line), 0 22px 44px -12px #0b2a3d59; pointer-events: none; transform: rotate(-2deg) scale(1.03); }
+.ce-sort-ghost img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; object-fit: cover; }
 
 .ce-bar { gap: 10px; }
 .ce-bar-note { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; color: var(--muted); font-size: 13px; font-weight: 600; }

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowDown,
-  ArrowUp,
+  DotsSixVertical,
   Buildings,
   CaretDown,
   Certificate,
@@ -21,7 +20,6 @@ import {
   Stethoscope,
   TelegramLogo,
   Trash,
-  UploadSimple,
   UserCircle,
   UsersThree,
   WhatsappLogo,
@@ -53,7 +51,7 @@ import {
 } from "@/shared/api/cabinet";
 import { localText, useLang, type Text } from "@/shared/i18n/lang";
 import { ClinicPreview } from "./ClinicPreview";
-import { AddPanel, F, PhotoPicker } from "./EditorUi";
+import { AddPanel, F, PhotoDrop, PhotoPicker, uploadEach, useSortableGrid, useUploadErrorText } from "./EditorUi";
 import { CITY_OPTIONS, displayCity, normalizeCity } from "@/shared/lib/cities";
 import { BranchMap } from "@/shared/ui/BranchMap";
 import { AddressMapSearchButton } from "@/shared/ui/AddressMapSearchButton";
@@ -147,6 +145,7 @@ function sectionDone(id: Section, c: CabinetClinic, specialtyCount: number) {
 export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSection }: Props) {
   const { t, lang } = useLang();
   const editorRoot = useRef<HTMLDivElement>(null);
+  const uploadErrorText = useUploadErrorText();
   const qc = useQueryClient();
   const firstSection = SECTIONS.some((s) => s.id === initialSection) ? (initialSection as Section) : "basic";
   const [section, setSection] = useState<Section>(firstSection);
@@ -175,6 +174,7 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
   const [openAdd, setOpenAdd] = useState<string | null>(null);
   const [photoCat, setPhotoCat] = useState("facade");
   const [photoBusy, setPhotoBusy] = useState(false);
+  const photoSort = useSortableGrid((clinic.photos || []).map((p) => p.id), (ids) => act(() => reorderClinicPhotos(clinic.id, ids)), locked);
   const continueAfterSave = useRef(false);
   const quietSave = useRef(false);
   const skipSpecialtyAutosave = useRef(true);
@@ -280,9 +280,28 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
       await refresh();
       if (done) setMessage(t(done));
       return true;
-    } catch {
-      setError(t({ uz: "Bajarib boʻlmadi. Qayta urinib koʻring.", ru: "Не получилось. Попробуйте ещё раз.", en: "That did not work. Please try again." }));
+    } catch (err) {
+      setError(uploadErrorText([err]));
       return false;
+    }
+  }
+
+  /** Photos chosen or dropped on the gallery: each goes up on its own, so one bad file does not stop the rest. */
+  async function addPhotos(files: File[]) {
+    setPhotoBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const { added, errors } = await uploadEach(files, async (file) => addClinicPhoto(clinic.id, { url: await uploadCabinetFile(file), category: photoCat, altRu: "" }));
+      if (added) {
+        await refresh();
+        setMessage(t({ uz: `Rasm qoʻshildi: ${added}`, ru: `Добавлено фото: ${added}`, en: `Photos added: ${added}` }));
+      }
+      if (errors.length) setError(uploadErrorText(errors));
+    } catch (err) {
+      setError(uploadErrorText([err]));
+    } finally {
+      setPhotoBusy(false);
     }
   }
 
@@ -1325,58 +1344,28 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
                     ))}
                   </select>
                 </F>
-                <label className={`ce-drop${photoBusy ? " is-busy" : ""}`}>
-                  <UploadSimple size={26} />
-                  <strong>{photoBusy ? t({ uz: "Yuklanmoqda…", ru: "Загружаем…", en: "Uploading…" }) : t({ uz: "Rasm yuklash", ru: "Загрузить фото", en: "Upload photos" })}</strong>
-                  <small>{t({ uz: "JPG, PNG yoki WEBP · bir nechtasini birdan tanlash mumkin", ru: "JPG, PNG или WEBP · можно выбрать несколько", en: "JPG, PNG or WEBP · you can pick several" })}</small>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    disabled={photoBusy}
-                    onChange={async (e) => {
-                      const input = e.target;
-                      const files = Array.from(input.files || []);
-                      if (!files.length) return;
-                      setPhotoBusy(true);
-                      await act(async () => {
-                        for (const file of files) {
-                          const url = await uploadCabinetFile(file);
-                          await addClinicPhoto(clinic.id, { url, category: photoCat, altRu: "" });
-                        }
-                      }, { uz: "Rasm qoʻshildi", ru: "Фото добавлено", en: "Photo added" });
-                      setPhotoBusy(false);
-                      input.value = "";
-                    }}
-                  />
-                </label>
+                <PhotoDrop
+                  busy={photoBusy}
+                  note={`${t({ uz: "Rasmda", ru: "Что на фото", en: "What they show" })}: ${t(PHOTO_CATS.find((c) => c.value === photoCat)?.label ?? { uz: "Boshqa", ru: "Другое", en: "Other" })}`}
+                  onFiles={(files) => void addPhotos(files)}
+                />
               </div>
             ) : null}
             {(clinic.photos || []).length ? (
+            <>
+              {!locked && (clinic.photos || []).length > 1 ? <p className="ce-sort-hint">{t({ uz: "Tartibni oʻzgartirish uchun rasmni ushlab, kerakli joyga sudrang. Birinchi rasm — muqova.", ru: "Чтобы изменить порядок, перетащите фото на нужное место. Первое фото — обложка.", en: "Drag a photo to change the order. The first photo is the cover." })}</p> : null}
               <div className="ce-photos">
-                {(clinic.photos || []).map((photo, i) => (
-                  <figure key={photo.id} className="ce-photo-item">
+                {photoSort.order.map((photoId) => (clinic.photos || []).find((p) => p.id === photoId)).map((photo, i) => photo ? (
+                  <figure key={photo.id} {...photoSort.item(photo.id)}>
                     <div className="ce-photo-img">
-                      <img src={photo.url} alt={photo.altRu || ""} loading="lazy" />
+                      <img src={photo.url} alt={photo.altRu || ""} loading="lazy" draggable={false} />
                       {i === 0 ? <b>{t({ uz: "Muqova", ru: "Обложка", en: "Cover" })}</b> : null}
                     </div>
                     <figcaption>{t(PHOTO_CATS.find((c) => c.value === photo.category)?.label ?? { uz: "Boshqa", ru: "Другое", en: "Other" })}</figcaption>
                     {!locked ? (
                       <div className="ce-photo-tools">
-                        <button type="button" disabled={i === 0} title={t({ uz: "Oldinga", ru: "Выше", en: "Move up" })} aria-label={t({ uz: "Oldinga", ru: "Выше", en: "Move up" })} onClick={() => {
-                          const ids = (clinic.photos || []).map((p) => p.id);
-                          [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
-                          void act(() => reorderClinicPhotos(clinic.id, ids));
-                        }}>
-                          <ArrowUp size={16} />
-                        </button>
-                        <button type="button" disabled={i >= (clinic.photos?.length || 0) - 1} title={t({ uz: "Orqaga", ru: "Ниже", en: "Move down" })} aria-label={t({ uz: "Orqaga", ru: "Ниже", en: "Move down" })} onClick={() => {
-                          const ids = (clinic.photos || []).map((p) => p.id);
-                          [ids[i], ids[i + 1]] = [ids[i + 1], ids[i]];
-                          void act(() => reorderClinicPhotos(clinic.id, ids));
-                        }}>
-                          <ArrowDown size={16} />
+                        <button type="button" className="ce-photo-handle" {...photoSort.handle(photo.id)} title={t({ uz: "Ushlab sudrang — tartib oʻzgaradi", ru: "Перетащите, чтобы изменить порядок", en: "Drag to change the order" })} aria-label={t({ uz: "Tartibni oʻzgartirish: sudrang yoki strelka tugmalarini bosing", ru: "Изменить порядок: перетащите или нажмите стрелки", en: "Change the order: drag, or press the arrow keys" })}>
+                          <DotsSixVertical size={16} weight="bold" />
                         </button>
                         {i !== 0 ? (
                           <button type="button" title={t({ uz: "Muqova qilish", ru: "Сделать обложкой", en: "Make cover" })} aria-label={t({ uz: "Muqova qilish", ru: "Сделать обложкой", en: "Make cover" })} onClick={() => void act(() => setClinicMainPhoto(clinic.id, photo.id), { uz: "Muqova yangilandi", ru: "Обложка обновлена", en: "Cover updated" })}>
@@ -1402,8 +1391,10 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
                       </div>
                     ) : null}
                   </figure>
-                ))}
+                ) : null)}
               </div>
+              {photoSort.ghost}
+            </>
             ) : (
               <p className="ce-empty">{t({ uz: "Hali rasm yoʻq", ru: "Фото пока нет", en: "No photos yet" })}</p>
             )}

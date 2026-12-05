@@ -2,10 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState, useEffect, type ReactNode } from "react";
 import {
-  ArrowDown,
+  DotsSixVertical,
   ArrowLeft,
   ArrowSquareOut,
-  ArrowUp,
   ArrowsClockwise,
   Buildings,
   CalendarBlank,
@@ -16,7 +15,6 @@ import {
   Star,
   Stethoscope,
   Trash,
-  UploadSimple,
   UsersThree,
   ListChecks,
 } from "@phosphor-icons/react";
@@ -39,7 +37,7 @@ import { BranchDoctorsPanel } from "@/widgets/clinic-form/BranchDoctorsPanel";
 import { BRANCH_CORE_SECTIONS, BranchEditorForm, type BranchCoreSectionId } from "@/widgets/clinic-form/BranchEditorForm";
 import { BranchEquipmentPanel } from "@/widgets/clinic-form/BranchEquipmentPanel";
 import { BranchServicesPanel } from "@/widgets/clinic-form/BranchServicesPanel";
-import { F } from "@/widgets/clinic-form/EditorUi";
+import { F, PhotoDrop, uploadEach, useSortableGrid, useUploadErrorText } from "@/widgets/clinic-form/EditorUi";
 import { WsLoading, WsToast } from "@/widgets/workspace/Workspace";
 import { useEditGate } from "@/widgets/cabinet/useEditGate";
 
@@ -88,6 +86,7 @@ const PHOTO_CATS: { value: string; label: Text }[] = [
  *  rest save each change on their own), the section on the right. */
 function EditBranchPage() {
   const { t } = useLang();
+  const uploadErrorText = useUploadErrorText();
   const { id, branchId } = Route.useParams();
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -108,6 +107,7 @@ function EditBranchPage() {
   const branch = useQuery({ queryKey: ["cabinet-branch", id, branchId], queryFn: () => fetchCabinetBranch(id, branchId), enabled: auth.data === true });
   const specialties = useQuery({ queryKey: ["specialties"], queryFn: fetchSpecialties, enabled: auth.data === true });
   const gate = useEditGate(clinic.data);
+  const photoSort = useSortableGrid((branch.data?.photos || []).map((p) => p.id), (ids) => act(() => reorderBranchPhotos(id, branchId, ids)), gate.locked);
 
   useEffect(() => {
     if (auth.isError || auth.data === false) void navigate({ to: "/cabinet/login", search: { redirect: window.location.pathname } });
@@ -144,8 +144,27 @@ function EditBranchPage() {
       await run();
       await branch.refetch();
       if (done) setMessage(t(done));
-    } catch {
-      setError(t({ uz: "Bajarib boʻlmadi. Qayta urinib koʻring.", ru: "Не получилось. Попробуйте ещё раз.", en: "That did not work. Please try again." }));
+    } catch (err) {
+      setError(uploadErrorText([err]));
+    }
+  }
+
+  /** Photos chosen or dropped on the gallery: each goes up on its own, so one bad file does not stop the rest. */
+  async function addPhotos(files: File[]) {
+    setPhotoBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const { added, errors } = await uploadEach(files, async (file) => addBranchPhoto(id, branchId, { url: await uploadCabinetFile(file), category: photoCat }));
+      if (added) {
+        await branch.refetch();
+        setMessage(t({ uz: `Rasm qoʻshildi: ${added}`, ru: `Добавлено фото: ${added}`, en: `Photos added: ${added}` }));
+      }
+      if (errors.length) setError(uploadErrorText(errors));
+    } catch (err) {
+      setError(uploadErrorText([err]));
+    } finally {
+      setPhotoBusy(false);
     }
   }
 
@@ -293,58 +312,28 @@ function EditBranchPage() {
                       ))}
                     </select>
                   </F>
-                  <label className={`ce-drop${photoBusy ? " is-busy" : ""}`}>
-                    <UploadSimple size={26} />
-                    <strong>{photoBusy ? t({ uz: "Yuklanmoqda…", ru: "Загружаем…", en: "Uploading…" }) : t({ uz: "Rasm yuklash", ru: "Загрузить фото", en: "Upload photos" })}</strong>
-                    <small>{t({ uz: "JPG, PNG yoki WEBP · bir nechtasini birdan tanlash mumkin", ru: "JPG, PNG или WEBP · можно выбрать несколько", en: "JPG, PNG or WEBP · you can pick several" })}</small>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      disabled={photoBusy}
-                      onChange={async (e) => {
-                        const input = e.target;
-                        const files = Array.from(input.files || []);
-                        if (!files.length) return;
-                        setPhotoBusy(true);
-                        await act(async () => {
-                          for (const file of files) {
-                            const url = await uploadCabinetFile(file);
-                            await addBranchPhoto(id, branchId, { url, category: photoCat });
-                          }
-                        }, { uz: "Rasm qoʻshildi", ru: "Фото добавлено", en: "Photo added" });
-                        setPhotoBusy(false);
-                        input.value = "";
-                      }}
-                    />
-                  </label>
+                  <PhotoDrop
+                    busy={photoBusy}
+                    note={`${t({ uz: "Rasmda", ru: "Что на фото", en: "What they show" })}: ${t(PHOTO_CATS.find((c) => c.value === photoCat)?.label ?? { uz: "Boshqa", ru: "Другое", en: "Other" })}`}
+                    onFiles={(files) => void addPhotos(files)}
+                  />
                 </div>
               ) : null}
               {(b.photos || []).length ? (
+              <>
+                {!locked && (b.photos || []).length > 1 ? <p className="ce-sort-hint">{t({ uz: "Tartibni oʻzgartirish uchun rasmni ushlab, kerakli joyga sudrang. Birinchi rasm — muqova.", ru: "Чтобы изменить порядок, перетащите фото на нужное место. Первое фото — обложка.", en: "Drag a photo to change the order. The first photo is the cover." })}</p> : null}
                 <div className="ce-photos">
-                  {(b.photos || []).map((photo, i) => (
-                    <figure key={photo.id} className="ce-photo-item">
+                  {photoSort.order.map((photoId) => (b.photos || []).find((p) => p.id === photoId)).map((photo, i) => photo ? (
+                    <figure key={photo.id} {...photoSort.item(photo.id)}>
                       <div className="ce-photo-img">
-                        <img src={photo.url} alt="" loading="lazy" />
+                        <img src={photo.url} alt="" loading="lazy" draggable={false} />
                         {i === 0 ? <b>{t({ uz: "Muqova", ru: "Обложка", en: "Cover" })}</b> : null}
                       </div>
                       <figcaption>{t(PHOTO_CATS.find((c) => c.value === photo.category)?.label ?? { uz: "Boshqa", ru: "Другое", en: "Other" })}</figcaption>
                       {!locked ? (
                         <div className="ce-photo-tools">
-                          <button type="button" disabled={i === 0} aria-label={t({ uz: "Oldinga", ru: "Выше", en: "Move up" })} title={t({ uz: "Oldinga", ru: "Выше", en: "Move up" })} onClick={() => {
-                            const ids = (b.photos || []).map((p) => p.id);
-                            [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
-                            void act(() => reorderBranchPhotos(id, branchId, ids));
-                          }}>
-                            <ArrowUp size={16} />
-                          </button>
-                          <button type="button" disabled={i >= (b.photos?.length || 0) - 1} aria-label={t({ uz: "Orqaga", ru: "Ниже", en: "Move down" })} title={t({ uz: "Orqaga", ru: "Ниже", en: "Move down" })} onClick={() => {
-                            const ids = (b.photos || []).map((p) => p.id);
-                            [ids[i], ids[i + 1]] = [ids[i + 1], ids[i]];
-                            void act(() => reorderBranchPhotos(id, branchId, ids));
-                          }}>
-                            <ArrowDown size={16} />
+                          <button type="button" className="ce-photo-handle" {...photoSort.handle(photo.id)} title={t({ uz: "Ushlab sudrang — tartib oʻzgaradi", ru: "Перетащите, чтобы изменить порядок", en: "Drag to change the order" })} aria-label={t({ uz: "Tartibni oʻzgartirish: sudrang yoki strelka tugmalarini bosing", ru: "Изменить порядок: перетащите или нажмите стрелки", en: "Change the order: drag, or press the arrow keys" })}>
+                            <DotsSixVertical size={16} weight="bold" />
                           </button>
                           {i !== 0 ? (
                             <button type="button" aria-label={t({ uz: "Muqova qilish", ru: "Сделать обложкой", en: "Make cover" })} title={t({ uz: "Muqova qilish", ru: "Сделать обложкой", en: "Make cover" })} onClick={() => void act(() => setBranchMainPhoto(id, branchId, photo.id), { uz: "Muqova yangilandi", ru: "Обложка обновлена", en: "Cover updated" })}>
@@ -370,8 +359,10 @@ function EditBranchPage() {
                         </div>
                       ) : null}
                     </figure>
-                  ))}
+                  ) : null)}
                 </div>
+                {photoSort.ghost}
+              </>
               ) : (
                 <p className="ce-empty">{t({ uz: "Hali rasm yoʻq", ru: "Фото пока нет", en: "No photos yet" })}</p>
               )}

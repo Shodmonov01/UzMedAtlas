@@ -7,7 +7,7 @@ import { initialLang } from "@/shared/i18n/lang";
  *  remembered language itself. */
 const BRAND = {
   ru: { title: "Ассоциация", sub: "медицинских организаций" },
-  uz: { title: "Assotsiatsiya", sub: "tibbiyot tashkilotlari" },
+  uz: { title: "Tibbiyot tashkilotlari", sub: "assotsiatsiyasi" },
   en: { title: "Association", sub: "of Medical Organizations" },
 } as const;
 

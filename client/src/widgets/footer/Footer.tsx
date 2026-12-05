@@ -19,8 +19,8 @@ export function Footer() {
           <Link to="/" className="site-footer-brand">
             <img src="/brand/logo.svg?v=2" alt="" width={44} height={44} />
             <span>
-              <strong>{t({ ru: "Ассоциация", uz: "Assotsiatsiya", en: "Association" })}</strong>
-              <span>{t({ ru: "медицинских организаций", uz: "tibbiyot tashkilotlari", en: "of Medical Organizations" })}</span>
+              <strong>{t({ ru: "Ассоциация", uz: "Tibbiyot tashkilotlari", en: "Association" })}</strong>
+              <span>{t({ ru: "медицинских организаций", uz: "assotsiatsiyasi", en: "of Medical Organizations" })}</span>
             </span>
           </Link>
           <button type="button" className="site-footer-up" onClick={() => glideTo(0)}>
