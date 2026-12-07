@@ -1,44 +1,43 @@
-/* ---------- The association (uztta.uz): after the clinic catalog, before the team ---------- */
-/* One large white panel on paper. On top the label pill (dot mark + the association's name) and the heading on the
-   left, a few words on the right. Under them the seven things it does for clinics as numbered paper tiles, and an
-   eighth ink tile that opens uztta.uz. Solid colours only, no gradients. */
-.assoc { padding: clamp(72px, 8vw, 128px) 0; }
-.assoc-panel { padding: clamp(24px, 3.6vw, 56px); border-radius: clamp(28px, 2.6vw, 40px); background: white; box-shadow: 0 0 0 1px #0b2a3d0d; }
-.assoc-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px clamp(32px, 5vw, 96px); align-items: end; }
-.assoc-head { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-.assoc-kicker { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 14px 5px 6px; border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; }
-.assoc-kicker > img { flex-shrink: 0; width: 22px; height: 22px; }
-.assoc .section-title { max-width: 14ch; margin-top: 20px; }
-.assoc-lead { max-width: 46ch; color: var(--muted); font-size: clamp(15px, 1.2vw, 18px); line-height: 1.6; letter-spacing: -.01em; }
+/* ---------- The association (uztta.uz): after visa-free entry, before the FAQ ---------- */
+/* Built like the MEDGUIDE UZ card on uztta.uz that leads to this site (the user's picture, 2026-12-07): one white
+   card, everything centred — the dot mark, the name in large type with its last (or first) word in the brand blue→green,
+   one line, an ink pill with a paper arrow disc, the address in small grey. Faint dot marks sit in the top-left and
+   bottom-right corners. The whole card is the link; on hover the mark and the arrow turn 45° and the pill goes blue. */
+.assoc { padding: clamp(48px, 6vw, 80px) 0; }
+.assoc-card { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding: clamp(40px, 4vw, 56px) 24px; border-radius: clamp(32px, 2.8vw, 40px); background: white; box-shadow: 0 30px 80px -50px #0b2a3d59; color: var(--ink); text-align: center; }
+.assoc-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
 
-/* Tiles: four to a row (two on phones); the number top right, the icon top left, the words at the foot. */
-.assoc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: clamp(32px, 4vw, 56px); }
-.assoc-tile { min-width: 0; border-radius: 24px; background: var(--paper); color: var(--ink); }
-.assoc-tile, .assoc-tile > a { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-height: clamp(150px, 13vw, 190px); padding: clamp(18px, 1.6vw, 24px); }
-.assoc-tile.is-link { padding: 0; background: var(--ink); color: white; transition: background-color .25s ease; }
-.assoc-tile.is-link:hover { background: #17405a; }
-.assoc-tile.is-link > a { height: 100%; border-radius: inherit; }
-.assoc-tile.is-link > a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.assoc-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.assoc-tile-top > svg:first-child { color: var(--ink); }
-.assoc-tile-top > small { color: #8b9eaa; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.assoc-tile.is-link .assoc-tile-top > svg { color: white; transition: transform .4s var(--ease-out); }
-.assoc-tile.is-link:hover .assoc-tile-top > svg { transform: translate(2px, -2px); }
-.assoc-tile-text { font-size: clamp(16px, 1.3vw, 19px); font-weight: 600; line-height: 1.25; letter-spacing: -.025em; text-wrap: balance; }
+.assoc-mark { width: clamp(48px, 4.4vw, 64px); height: auto; transition: rotate .7s cubic-bezier(.7, 0, .2, 1); user-select: none; }
+.assoc-card:hover .assoc-mark { rotate: 45deg; }
 
-@media (max-width: 1023px) {
-  .assoc-top { grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .assoc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.assoc-name { max-width: 20ch; margin-top: clamp(20px, 1.8vw, 24px); font-size: clamp(30px, 4vw, 60px); font-weight: 700; line-height: 1; letter-spacing: -.05em; text-wrap: balance; }
+.assoc-name em { padding-bottom: .16em; margin-bottom: -.16em; background-image: linear-gradient(100deg, var(--primary) 10%, var(--accent-deep) 95%); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: normal; }
+.assoc-lead { max-width: 32rem; margin-top: clamp(16px, 1.4vw, 20px); color: #0b2a3d99; font-size: clamp(14px, 1.25vw, 18px); line-height: 1.6; text-wrap: balance; }
+
+.assoc-button { display: inline-flex; align-items: center; gap: 12px; margin-top: clamp(28px, 2.2vw, 32px); padding: 6px 6px 6px 20px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 600; transition: background-color .3s ease; }
+.assoc-card:hover .assoc-button { background: var(--primary); }
+.assoc-button-arrow { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--paper); color: var(--ink); transition: rotate .5s cubic-bezier(.7, 0, .2, 1); }
+.assoc-card:hover .assoc-button-arrow { rotate: 45deg; }
+.assoc-domain { margin-top: 12px; color: #0b2a3d66; font-size: 12px; font-weight: 600; transition: color .3s ease; }
+.assoc-card:hover .assoc-domain { color: var(--primary); }
+
+/* The corner marks: a 5×4 grid of small dot marks, fading out away from the corner (mask), half strength overall. */
+.assoc-tiles { position: absolute; inset: 0; z-index: -1; opacity: .5; pointer-events: none; }
+.assoc-patch { --tile: clamp(20px, 2vw, 30px); position: absolute; display: grid; grid-template-columns: repeat(5, var(--tile)); grid-auto-rows: var(--tile); gap: 8px; }
+.assoc-patch.is-tl { top: 0; left: 0; -webkit-mask-image: radial-gradient(ellipse at top left, #000 0%, transparent 85%); mask-image: radial-gradient(ellipse at top left, #000 0%, transparent 85%); }
+.assoc-patch.is-br { right: 0; bottom: 0; -webkit-mask-image: radial-gradient(ellipse at bottom right, #000 0%, transparent 85%); mask-image: radial-gradient(ellipse at bottom right, #000 0%, transparent 85%); }
+.assoc-patch > img { width: 100%; height: 100%; user-select: none; animation: assoc-breathe 7s cubic-bezier(.45, 0, .55, 1) infinite paused; }
+.assoc-card.is-onscreen .assoc-patch > img { animation-play-state: running; }
+@keyframes assoc-breathe {
+  0%, 100% { opacity: var(--tone); }
+  50% { opacity: min(1, calc(var(--tone) * 2.4)); }
 }
+
 @media (max-width: 767px) {
-  .assoc-panel { padding: 22px 16px 16px; border-radius: 26px; }
-  .assoc-kicker { padding-right: 12px; font-size: 12px; line-height: 1.3; white-space: normal; }
-  .assoc-grid { gap: 8px; margin-top: 28px; }
-  .assoc-tile, .assoc-tile > a { gap: 20px; min-height: 132px; padding: 16px; }
-  .assoc-tile { border-radius: 20px; }
-  .assoc-tile-top > svg:first-child, .assoc-tile-top > img { width: 24px; height: 24px; }
-  .assoc-tile-text { font-size: 15px; }
+  .assoc-card { padding: 40px 20px; }
+  .assoc-name { font-size: clamp(28px, 8vw, 34px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .assoc-tile.is-link .assoc-tile-top > svg { transition: none; }
+  .assoc-mark, .assoc-button-arrow { transition: none; }
+  .assoc-patch > img { animation: none; }
 }

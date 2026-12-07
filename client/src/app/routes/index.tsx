@@ -19,7 +19,7 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-/** The home page tells the medical-tourism story top to bottom: the film, why Uzbekistan, the country in photos, the directions, the clinic catalog, the association behind it, the team, the questions patients ask, visa-free entry and the contacts. */
+/** The home page tells the medical-tourism story top to bottom: the film, why Uzbekistan, the country in photos, the directions, the clinic catalog (with travel partners and hotels), visa-free entry, the association behind it, the questions patients ask, the team and the contacts. */
 function HomePage() {
   useSeo({ title: HOME_TITLE, description: HOME_DESCRIPTION });
   const search = Route.useSearch();
@@ -51,10 +51,10 @@ function HomePage() {
       <Gallery />
       <Directions onPick={(specialty) => patchSearch({ specialty })} />
       <ClinicCatalog search={search} onPatchSearch={patchSearch} onClearSearch={() => void navigate({ search: {}, resetScroll: false })} />
-      <Association />
-      <Team />
-      <Faq />
       <Visa />
+      <Association />
+      <Faq />
+      <Team />
       <Contacts />
     </div>
   );

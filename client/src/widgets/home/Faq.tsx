@@ -81,7 +81,7 @@ const QUESTIONS: { q: Text; a: Text }[] = [
   },
 ];
 
-/** Questions and answers, right before the contacts: the heading and a way to ask on the left (it stays in view on wide
+/** Questions and answers, before the team and the contacts: the heading and a way to ask on the left (it stays in view on wide
  *  screens), the questions as white cards on the right. A card opens to its answer; the first one starts open. */
 export function Faq() {
   const { lang, t } = useLang();

@@ -291,26 +291,35 @@ html.is-menu-open { overflow: hidden; }
 }
 
 /* ---------- Manifesto: why Uzbekistan ---------- */
-/* On deep navy, carrying the hero's blue down the page: white type, the key phrases in the bright logo green. */
-.manifesto { padding: clamp(104px, 13vw, 200px) 0 clamp(88px, 10vw, 160px); background: radial-gradient(120% 90% at 85% 0%, #0a4d8c 0%, transparent 60%), linear-gradient(180deg, #0b2a3d 0%, #082035 100%); color: white; }
-/* Editorial head: a small label on the left sits on the first line of the statement; the key phrases are in brand green. */
+/* Light: on the page, ink type whose words light up from a pale grey as the reader scrolls, the key phrases in the
+   logo's deep green (the green for light backgrounds); then three figures side by side, split by hairlines, their
+   units in the same green. */
+.manifesto { padding: clamp(96px, 11vw, 168px) 0 clamp(72px, 8vw, 128px); color: var(--ink); }
+/* Editorial head: a small label on the left sits on the first line of the statement. */
 .manifesto-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: clamp(24px, 4vw, 64px); align-items: first baseline; }
-.manifesto-kicker { display: flex; align-items: center; gap: 10px; color: var(--accent-deep); font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
-.manifesto-kicker-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--brand-gradient); }
-.manifesto-text { max-width: 20em; color: white; font-size: clamp(28px, 3.6vw, 56px); font-weight: 500; line-height: 1.16; letter-spacing: -.045em; text-wrap: pretty; }
-.manifesto-text em { color: var(--accent); font-style: normal; }
+.manifesto-kicker { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.manifesto-kicker-dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 999px; background: var(--accent-deep); }
+/* The label as a white pill with a hairline ring (wins over the shared solid-pill rule in discover.css). */
+.manifesto .manifesto-kicker { gap: 8px; padding: 6px 14px 6px 12px; box-shadow: inset 0 0 0 1px #0b2a3d17; font-weight: 500; }
+.manifesto .manifesto-kicker-dot { display: block; }
+.manifesto-text { max-width: 21em; color: var(--ink); font-size: clamp(28px, 3.4vw, 52px); font-weight: 500; line-height: 1.16; letter-spacing: -.045em; text-wrap: pretty; }
+.manifesto-text em { color: var(--accent-deep); font-style: normal; }
 .manifesto-keep { white-space: nowrap; }
 @media (max-width: 1023px) {
   .manifesto-head { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
-.manifesto-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3vw, 48px); margin-top: clamp(72px, 9vw, 136px); }
-.manifesto-stat { position: relative; padding-top: 28px; }
-.manifesto-rule { position: absolute; top: 0; left: 0; right: 0; height: 1px; background: white; opacity: .22; transform-origin: 0 50%; }
-.manifesto-figure { display: flex; align-items: baseline; gap: 8px; color: white; font-size: clamp(64px, 7.4vw, 120px); font-weight: 600; line-height: .9; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
-.manifesto-figure small { color: var(--accent); font-size: .3em; font-weight: 600; letter-spacing: -.02em; }
-.manifesto-label { max-width: 26ch; margin-top: 18px; color: #ffffffb3; font-size: 15px; line-height: 1.5; }
+.manifesto-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: clamp(64px, 8vw, 120px); border-top: 1px solid #0b2a3d17; border-bottom: 1px solid #0b2a3d17; }
+.manifesto-stat { position: relative; padding: clamp(24px, 3vw, 40px) clamp(20px, 2.4vw, 36px); }
+.manifesto-stat + .manifesto-stat { border-left: 1px solid #0b2a3d17; }
+.manifesto-stat:first-child { padding-left: 0; }
+.manifesto-rule { display: none; }
+.manifesto-figure { display: flex; align-items: baseline; gap: 8px; color: var(--ink); font-size: clamp(56px, 6.4vw, 104px); font-weight: 500; line-height: .9; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.manifesto-figure small { color: var(--accent-deep); font-size: .3em; font-weight: 600; letter-spacing: -.02em; }
+.manifesto-label { max-width: 26ch; margin-top: 18px; color: var(--muted); font-size: 15px; line-height: 1.5; }
 @media (max-width: 767px) {
-  .manifesto-stats { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .manifesto-stats { grid-template-columns: minmax(0, 1fr); }
+  .manifesto-stat { padding: 24px 0; }
+  .manifesto-stat + .manifesto-stat { border-left: 0; border-top: 1px solid #0b2a3d17; }
 }
 
 /* ---------- Journey: five steps of a trip for treatment, as a flow on a dotted canvas ---------- */
@@ -671,7 +680,7 @@ html.is-menu-open { overflow: hidden; }
 /* As on uztta.uz: a small blue label, the heading with its last words light in the logo gradient, then four white
    cards in a row (two on tablets, one on phones): an ice tile with a blue line icon and a corner arrow on top, the
    channel and its value at the bottom. Hover lifts the card and darkens the arrow. */
-.contacts { padding: clamp(24px, 3vw, 48px) 0 clamp(96px, 10vw, 152px); }
+.contacts { padding: clamp(72px, 8vw, 128px) 0 clamp(96px, 10vw, 152px); }
 .contacts-kicker { color: var(--primary); font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .contacts-title { margin-top: 18px; color: var(--ink); font-size: clamp(40px, 5.2vw, 80px); font-weight: 600; line-height: 1.02; letter-spacing: -.055em; }
 .contacts-title em { background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: normal; font-weight: 400; }

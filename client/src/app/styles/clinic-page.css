@@ -120,7 +120,9 @@
 
 /* Key figures in one strip, as on an App Store page. */
 .cp-stats { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); padding: 18px 0; border-radius: var(--cp-r); background: white; box-shadow: var(--cp-ring); }
-.cp-stat { min-width: 0; }
+/* position: relative keeps the hidden label (dt.sr-only) inside the strip; without it, on phones (where the strip
+   scrolls sideways) it sat outside the screen and made the whole page wider. */
+.cp-stat { position: relative; min-width: 0; }
 .cp-stat + .cp-stat { box-shadow: -1px 0 0 var(--cp-hair); }
 .cp-stat dd { height: 100%; }
 .cp-stat dd > a, .cp-stat dd > span { display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; padding: 2px 12px; color: var(--ink); text-align: center; transition: color .2s ease; }

@@ -1,6 +1,7 @@
-import { useId, useMemo, useState } from "react";
-import { ArrowUpRight, Baby, Info, MagnifyingGlass, Stamp, X } from "@phosphor-icons/react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, Baby, CaretDown, Info, MagnifyingGlass, Stamp, X } from "@phosphor-icons/react";
 import { useLang, type Lang, type Text } from "@/shared/i18n/lang";
+import { glideTo } from "@/shared/lib/gsap";
 import { PhotoLightbox } from "@/shared/ui/PhotoCarousel";
 import {
   FLAG_COLUMNS,
@@ -45,15 +46,49 @@ function buildIndex(): Entry[] {
   ];
 }
 
-/** Home page, after the questions: who can come to Uzbekistan without a visa and for how long. A search answers for
- *  one country; the switch shows every country of one length of stay; then the special conditions and a word on
- *  checking before the trip, with the Foreign Ministry as the source. */
+/** How many countries a closed list shows: three rows of six on wide screens, four of three on tablets, five of two
+ *  on phones (the columns are set in visa.css). */
+const LIMITS: [query: string, count: number][] = [
+  ["(max-width: 767px)", 10],
+  ["(max-width: 1023px)", 12],
+];
+const WIDE_LIMIT = 18;
+
+function currentLimit() {
+  if (typeof window === "undefined") return WIDE_LIMIT;
+  return LIMITS.find(([query]) => window.matchMedia(query).matches)?.[1] ?? WIDE_LIMIT;
+}
+
+function useCountryLimit() {
+  const [limit, setLimit] = useState(currentLimit);
+  useEffect(() => {
+    const lists = LIMITS.map(([query]) => window.matchMedia(query));
+    const update = () => setLimit(currentLimit());
+    lists.forEach((list) => list.addEventListener("change", update));
+    return () => lists.forEach((list) => list.removeEventListener("change", update));
+  }, []);
+  return limit;
+}
+
+type Tab = VisaGroupId | "special";
+
+/** Home page, right after the clinic catalog (its hotels block): who can come to Uzbekistan without a visa and for how
+ *  long. The search answers for one country. Under it one board: a switch by length of stay plus "Special conditions";
+ *  a long list shows its first rows and opens fully on "Show all". Then a slim ink strip with the word before the trip,
+ *  the association's infographic and the Foreign Ministry. */
 export function Visa() {
   const { lang, t } = useLang();
   const searchId = useId();
+  const panelId = useId();
+  const board = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<VisaGroupId>("30");
+  // The answers open over the page under the field (they never push the board down) and close on a tap elsewhere or Esc.
+  const [listOpen, setListOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("30");
+  const [open, setOpen] = useState(false);
   const [doc, setDoc] = useState<number | null>(null);
+  const limit = useCountryLimit();
   const index = useMemo(buildIndex, []);
 
   const needle = normalizeName(query);
@@ -75,8 +110,48 @@ export function Visa() {
 
   const freeCount = VISA_GROUPS.reduce((sum, group) => sum + group.regions.reduce((n, region) => n + region.countries.length, 0), 0);
   const specialCount = VISA_SPECIAL.reduce((sum, special) => sum + special.countries.length, 0);
-  const group = VISA_GROUPS.find((g) => g.id === tab) || VISA_GROUPS[0];
+  const group = tab === "special" ? null : VISA_GROUPS.find((g) => g.id === tab) || VISA_GROUPS[0];
+  const total = group ? group.regions.reduce((n, region) => n + region.countries.length, 0) : 0;
+  const closed = total > limit && !open;
   const visaFree: Text = { ru: "Без визы", uz: "Vizasiz", en: "Visa-free" };
+
+  // A closed list keeps its first `limit` countries, region by region; a region with none left is not shown.
+  const regions = useMemo(() => {
+    if (!group) return [];
+    let left = closed ? limit : Infinity;
+    return group.regions
+      .map((region) => {
+        const countries = region.countries.slice(0, Math.max(0, left));
+        left -= countries.length;
+        return { ...region, countries };
+      })
+      .filter((region) => region.countries.length > 0);
+  }, [group, closed, limit]);
+
+  useEffect(() => {
+    if (!listOpen) return;
+    const away = (event: PointerEvent) => {
+      if (!search.current?.contains(event.target as Node)) setListOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [listOpen]);
+
+  function pick(next: Tab) {
+    setTab(next);
+    setOpen(false);
+  }
+
+  function toggle() {
+    if (open) {
+      setOpen(false);
+      // Closing a long list from its foot would leave the reader far below the board: bring its top back into view.
+      const top = board.current?.getBoundingClientRect().top ?? 0;
+      if (board.current && top < 0) glideTo(board.current, 96);
+    } else {
+      setOpen(true);
+    }
+  }
 
   return (
     <section id="visa" className="visa" aria-labelledby="visa-title">
@@ -104,16 +179,16 @@ export function Visa() {
             </h2>
             <p className="section-lead">
               {t({
-                ru: `Граждане ${freeCount} стран могут приехать в Узбекистан без визы, ещё ${specialCount} — на особых условиях. Найдите свою страну, чтобы узнать срок пребывания.`,
-                uz: `${freeCount} ta davlat fuqarolari Oʻzbekistonga vizasiz kelishi mumkin, yana ${specialCount} tasi — maxsus shartlar bilan. Qancha muddat qolish mumkinligini bilish uchun davlatingizni toping.`,
-                en: `Citizens of ${freeCount} countries can come to Uzbekistan without a visa, and ${specialCount} more on special conditions. Find your country to see how long you can stay.`,
+                ru: `Граждане ${freeCount} стран могут приехать без визы, ещё ${specialCount} — на особых условиях.`,
+                uz: `${freeCount} ta davlat fuqarolari vizasiz kelishi mumkin, yana ${specialCount} tasi — maxsus shartlar bilan.`,
+                en: `Citizens of ${freeCount} countries can come without a visa, and ${specialCount} more on special conditions.`,
               })}
             </p>
           </div>
 
-          <div className="visa-search">
+          <div ref={search} className="visa-search" onKeyDown={(e) => e.key === "Escape" && setListOpen(false)}>
             <label htmlFor={searchId} className="visa-search-label">
-              {t({ ru: "Ваше гражданство", uz: "Fuqaroligingiz", en: "Your citizenship" })}
+              {t({ ru: "Найдите свою страну", uz: "Davlatingizni toping", en: "Find your country" })}
             </label>
             <div className="visa-field">
               <MagnifyingGlass size={22} aria-hidden="true" />
@@ -121,7 +196,13 @@ export function Visa() {
                 id={searchId}
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setListOpen(true);
+                }}
+                onFocus={() => setListOpen(true)}
+                aria-expanded={Boolean(needle) && listOpen}
+                aria-controls={`${searchId}-list`}
                 placeholder={t({ ru: "Например, Германия, Турция, США", uz: "Masalan, Germaniya, Turkiya, AQSh", en: "For example, Germany, Türkiye, USA" })}
                 autoComplete="off"
                 spellCheck={false}
@@ -133,8 +214,8 @@ export function Visa() {
               ) : null}
             </div>
 
-            {needle ? (
-              <ul className="visa-results" aria-live="polite">
+            {needle && listOpen ? (
+              <ul id={`${searchId}-list`} className="visa-results" aria-live="polite">
                 {found.map(({ country, group: g, special }) => (
                   <li key={country.code} className={special ? "is-special" : undefined}>
                     <Flag code={country.code} />
@@ -175,82 +256,94 @@ export function Visa() {
           </div>
         </div>
 
-        <div className="visa-board">
+        <div ref={board} className="visa-board">
           <div className="visa-tabs" role="tablist" aria-label={t({ ru: "Срок пребывания без визы", uz: "Vizasiz qolish muddati", en: "Visa-free stay" })}>
-            {VISA_GROUPS.map((g) => {
-              const count = g.regions.reduce((n, region) => n + region.countries.length, 0);
-              return (
-                <button key={g.id} type="button" role="tab" aria-selected={tab === g.id} className={tab === g.id ? "is-active" : undefined} onClick={() => setTab(g.id)}>
-                  {t(g.label)}
-                  <b>{count}</b>
-                </button>
-              );
-            })}
+            {VISA_GROUPS.map((g) => (
+              <button key={g.id} type="button" role="tab" aria-selected={tab === g.id} aria-controls={panelId} className={tab === g.id ? "is-active" : undefined} onClick={() => pick(g.id)}>
+                {t(g.label)}
+                <b>{g.regions.reduce((n, region) => n + region.countries.length, 0)}</b>
+              </button>
+            ))}
+            <button type="button" role="tab" aria-selected={tab === "special"} aria-controls={panelId} className={tab === "special" ? "is-active" : undefined} onClick={() => pick("special")}>
+              {t({ ru: "Особые условия", uz: "Maxsus shartlar", en: "Special conditions" })}
+            </button>
           </div>
 
-          <div className="visa-panel" role="tabpanel">
-            {group.note ? <p className="visa-note">{t(group.note)}</p> : null}
-            {group.regions.map((region, i) => (
-              <div key={region.title?.en || i} className="visa-region">
-                {region.title ? <h3>{t(region.title)}</h3> : null}
-                <ul className="visa-countries">
-                  {region.countries.map((country) => (
-                    <li key={country.code}>
-                      <Flag code={country.code} />
-                      <span>{t(country.name)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <div id={panelId} className="visa-panel" role="tabpanel">
+            {group ? (
+              <>
+                {group.note ? <p className="visa-note">{t(group.note)}</p> : null}
+                {regions.map((region, i) => (
+                  <div key={region.title?.en || i} className="visa-region">
+                    {region.title ? <h3>{t(region.title)}</h3> : null}
+                    <ul className="visa-countries">
+                      {region.countries.map((country) => (
+                        <li key={country.code}>
+                          <Flag code={country.code} />
+                          <span>{t(country.name)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {total > limit ? (
+                  <button type="button" className={`visa-more${open ? " is-open" : ""}`} aria-expanded={open} aria-controls={panelId} onClick={toggle}>
+                    {open
+                      ? t({ ru: "Свернуть", uz: "Yigʻish", en: "Show less" })
+                      : t({ ru: `Показать все страны · ${total}`, uz: `Barcha davlatlar · ${total}`, en: `Show all countries · ${total}` })}
+                    <CaretDown size={16} weight="bold" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </>
+            ) : (
+              <ul className="visa-special">
+                {VISA_SPECIAL.map((special) => (
+                  <li key={special.key}>
+                    <span className="visa-special-mark">
+                      {special.countries.length ? (
+                        special.countries.map((country) => <Flag key={country.code} code={country.code} />)
+                      ) : special.icon === "child" ? (
+                        <span className="visa-special-icon">
+                          <Baby size={20} aria-hidden="true" />
+                        </span>
+                      ) : (
+                        <Flag code="ae" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <strong>
+                        {special.title ? t(special.title) : special.countries.map((country) => t(country.name)).join(", ")}
+                        <span> · {t(special.days)}</span>
+                      </strong>
+                      <p>{t(special.text)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 
-        <div className="visa-bottom">
-          <div className="visa-special">
-            <h3>{t({ ru: "Особые условия въезда", uz: "Kirishning maxsus shartlari", en: "Special entry conditions" })}</h3>
-            <ul>
-              {VISA_SPECIAL.map((special) => (
-                <li key={special.key}>
-                  <span className="visa-special-mark">
-                    {special.countries.length ? (
-                      special.countries.map((country) => <Flag key={country.code} code={country.code} />)
-                    ) : special.icon === "child" ? (
-                      <span className="visa-special-icon">
-                        <Baby size={20} aria-hidden="true" />
-                      </span>
-                    ) : (
-                      <Flag code="ae" />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <strong>
-                      {special.title ? t(special.title) : special.countries.map((country) => t(country.name)).join(", ")}
-                      <span> · {t(special.days)}</span>
-                    </strong>
-                    <p>{t(special.text)}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="visa-before">
+        <div className="visa-before">
+          <div className="visa-before-text">
             <h3>{t({ ru: "Перед поездкой", uz: "Safardan oldin", en: "Before your trip" })}</h3>
             <p>
               {t({
-                ru: "Проверьте условия въезда по своему паспорту и цели поездки.",
-                uz: "Pasportingiz va safar maqsadingiz boʻyicha kirish shartlarini tekshiring.",
-                en: "Check the entry rules for your passport and the purpose of your trip.",
+                ru: "Проверьте условия въезда по своему паспорту и цели поездки. Если планируете длительное лечение, уточните в консульстве, какая виза потребуется.",
+                uz: "Pasportingiz va safar maqsadingiz boʻyicha kirish shartlarini tekshiring. Uzoq davolanishni rejalashtirsangiz, qaysi viza kerakligini konsullikdan aniqlang.",
+                en: "Check the entry rules for your passport and the purpose of your trip. If you plan a long treatment, ask the consulate which visa you will need.",
               })}
             </p>
-            <p>
-              {t({
-                ru: "Если вы планируете длительное лечение, уточните в консульстве, какая виза потребуется.",
-                uz: "Uzoq davolanishni rejalashtirsangiz, qaysi viza kerakligini konsullikdan aniqlang.",
-                en: "If you plan a long treatment, ask the consulate which visa you will need.",
-              })}
-            </p>
+            <small>
+              {t({ ru: "Источники: МИД Узбекистана и консульские представительства", uz: "Manbalar: Oʻzbekiston TIV va konsullik vakolatxonalari", en: "Sources: the Foreign Ministry of Uzbekistan and consular offices" })}
+              {" · "}
+              {t({ ru: "на ", uz: "", en: "as of " })}
+              {t(VISA_UPDATED)}
+              {lang === "uz" ? " holatiga" : ""}
+            </small>
+          </div>
+
+          <div className="visa-before-actions">
             {/* The team's infographic itself, with the association's name and the date on it: the source of this section. */}
             <button type="button" className="visa-doc" onClick={() => setDoc(0)}>
               <span className="visa-doc-image">
@@ -263,25 +356,17 @@ export function Visa() {
                   {lang === "ru" ? "" : t({ ru: "", uz: " · rus tilida", en: " · in Russian" })}
                 </small>
               </span>
-              <span className="visa-doc-open">{t({ ru: "Открыть", uz: "Ochish", en: "Open" })}</span>
             </button>
-            <PhotoLightbox
-              photos={[{ id: "visa-free-entry", url: "/images/visa/visa-free-entry.webp", alt: t({ ru: "Въезд в Узбекистан без визы", uz: "Oʻzbekistonga vizasiz kirish", en: "Entering Uzbekistan visa-free" }) }]}
-              index={doc}
-              onIndexChange={setDoc}
-            />
             <a href={MFA[lang]} target="_blank" rel="noreferrer" className="visa-before-link">
               {t({ ru: "МИД Узбекистана", uz: "Oʻzbekiston TIV", en: "Foreign Ministry of Uzbekistan" })}
               <ArrowUpRight size={18} weight="bold" aria-hidden="true" />
             </a>
-            <small>
-              {t({ ru: "Источники: МИД Узбекистана и консульские представительства", uz: "Manbalar: Oʻzbekiston TIV va konsullik vakolatxonalari", en: "Sources: the Foreign Ministry of Uzbekistan and consular offices" })}
-              {" · "}
-              {t({ ru: "на ", uz: "", en: "as of " })}
-              {t(VISA_UPDATED)}
-              {lang === "uz" ? " holatiga" : ""}
-            </small>
           </div>
+          <PhotoLightbox
+            photos={[{ id: "visa-free-entry", url: "/images/visa/visa-free-entry.webp", alt: t({ ru: "Въезд в Узбекистан без визы", uz: "Oʻzbekistonga vizasiz kirish", en: "Entering Uzbekistan visa-free" }) }]}
+            index={doc}
+            onIndexChange={setDoc}
+          />
         </div>
       </div>
     </section>
