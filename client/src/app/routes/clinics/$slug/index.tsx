@@ -1,7 +1,7 @@
 import { SITE_NAME, useSeo } from "@/shared/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { fetchClinic } from "@/shared/api/client";
 import { cityName } from "@/shared/lib/cities";
 import { COMPANY_LANGUAGES_MORE, companyLanguages, isTourismCompany } from "@/shared/lib/tourism";
@@ -35,6 +35,7 @@ import {
   ProfileSection,
   QuickContact,
   ReadMore,
+  SECTION_PANEL_ID,
   SectionBar,
   ServicesList,
   Timeline,
@@ -126,6 +127,8 @@ function ClinicDetailPage() {
   const { slug } = Route.useParams();
   const { lang, t } = useLang();
   const root = useRef<HTMLDivElement>(null);
+  // The open tab of the section bar; a link with "#doctors" and the like opens on that tab.
+  const [tab, setTab] = useState(() => (typeof window !== "undefined" ? window.location.hash.slice(1) : ""));
   const symptoms = typeof window !== "undefined" ? sessionStorage.getItem("uma_last_symptoms") || "" : "";
 
   const clinic = useQuery({
@@ -242,14 +245,19 @@ function ClinicDetailPage() {
 
   const hasAbout = Boolean(description || history || mission || specialties.length || languages.length);
   const hasLeadership = Boolean(data.founderName || data.chiefDoctorName || leaders.length);
+  // The section bar works as tabs: each tab shows only its own sections, so nobody scrolls the whole profile.
+  // "About" also holds the advantages and the photos; "Doctors" holds the leadership too.
+  const hasPhotos = gallery.length > 5;
   const sections: BarSection[] = [
-    hasAbout ? { id: "about", label: t(L.about) } : null,
-    doctors.length ? { id: "doctors", label: t(L.doctors), count: doctors.length } : null,
+    hasAbout || advantages.length || moreCards.length || hasPhotos ? { id: "about", label: t(L.about) } : null,
+    doctors.length ? { id: "doctors", label: t(L.doctors), count: doctors.length } : hasLeadership ? { id: "doctors", label: t(L.team) } : null,
     services.length || popular.length ? { id: "services", label: t(L.services), count: services.length || undefined } : null,
     equipment.length || technologies.length || certificates.length || achievements.length ? { id: "equipment", label: t(L.equipmentKicker) } : null,
     mapLocation || address ? { id: "location", label: t(L.map) } : null,
     { id: "branches", label: t(L.branches), count: branches.length || undefined },
   ].filter(Boolean) as BarSection[];
+  const current = sections.some((s) => s.id === tab) ? tab : sections[0]?.id;
+  const show = (id: string) => current === id;
 
   return (
     <div ref={root} className="cp">
@@ -307,11 +315,11 @@ function ClinicDetailPage() {
         </header>
       </div>
 
-      <SectionBar sections={sections} cta={t(L.request)} />
+      <SectionBar sections={sections} cta={t(L.request)} active={current} onSelect={setTab} />
 
       <div className="wrap cp-body">
-        <div className="cp-main">
-          {hasAbout ? (
+        <div key={current} id={SECTION_PANEL_ID} className="cp-main cp-panel" role="tabpanel" aria-labelledby={`cp-tab-${current}`}>
+          {show("about") && hasAbout ? (
             <ProfileSection id="about" icon="info" kicker={t(L.aboutKicker)} title={t(L.about)}>
               {description ? <ReadMore text={description} className="cp-text is-lead" /> : null}
               {history || mission ? (
@@ -356,13 +364,13 @@ function ClinicDetailPage() {
             </ProfileSection>
           ) : null}
 
-          {advantages.length ? (
+          {show("about") && advantages.length ? (
             <ProfileSection icon="shield" kicker={t(L.advantagesKicker)} title={t(L.advantages)} count={advantages.length > 3 ? advantages.length : undefined}>
               <CheckList items={advantages} />
             </ProfileSection>
           ) : null}
 
-          {moreCards.length ? (
+          {show("about") && moreCards.length ? (
             <ProfileSection icon="star" kicker={t(L.advantagesKicker)} title={t(L.more)}>
               <div className="cp-grid">
                 {moreCards.map((item, i) => (
@@ -374,13 +382,13 @@ function ClinicDetailPage() {
             </ProfileSection>
           ) : null}
 
-          {doctors.length ? (
+          {show("doctors") && doctors.length ? (
             <ProfileSection id="doctors" icon="stethoscope" kicker={t(L.team)} title={t(L.doctorsTitle)} count={doctors.length}>
               <DoctorList doctors={doctors} />
             </ProfileSection>
           ) : null}
 
-          {hasLeadership ? (
+          {show("doctors") && hasLeadership ? (
             <ProfileSection icon="users" kicker={t(L.team)} title={t(L.leadership)}>
               <ul className="cp-people">
                 {data.founderName ? (
@@ -408,7 +416,7 @@ function ClinicDetailPage() {
             </ProfileSection>
           ) : null}
 
-          {services.length || popular.length ? (
+          {show("services") && (services.length || popular.length) ? (
             <ProfileSection
               id="services"
               icon="tag"
@@ -439,9 +447,9 @@ function ClinicDetailPage() {
             </ProfileSection>
           ) : null}
 
-          {gallery.length > 5 ? <PhotoSection photos={gallery} kicker={t(L.inside)} title={t(L.photos)} /> : null}
+          {show("about") && hasPhotos ? <PhotoSection photos={gallery} kicker={t(L.inside)} title={t(L.photos)} /> : null}
 
-          {equipment.length || technologies.length ? (
+          {show("equipment") && (equipment.length || technologies.length) ? (
             <ProfileSection id="equipment" icon="cpu" kicker={t(L.equipmentKicker)} title={equipment.length ? t(L.equipment) : t(L.tech)} count={equipment.length || undefined}>
               {equipment.length ? <EquipmentGrid items={equipment} /> : null}
               {technologies.length ? (
@@ -459,7 +467,7 @@ function ClinicDetailPage() {
             </ProfileSection>
           ) : null}
 
-          {certificates.length || achievements.length ? (
+          {show("equipment") && (certificates.length || achievements.length) ? (
             <ProfileSection
               id={equipment.length || technologies.length ? undefined : "equipment"}
               icon="award"
@@ -485,7 +493,7 @@ function ClinicDetailPage() {
             </ProfileSection>
           ) : null}
 
-          {mapLocation || address ? (
+          {show("location") && (mapLocation || address) ? (
             <ProfileSection id="location" icon="pin" kicker={t(L.location)} title={t(L.map)}>
               <LocationBlock
                 lat={mapLocation?.lat}
@@ -497,37 +505,39 @@ function ClinicDetailPage() {
             </ProfileSection>
           ) : null}
 
-          <ProfileSection id="branches" icon="building" kicker={t(L.branchesKicker)} title={t(L.branches)} count={branches.length || undefined}>
-            {branches.length === 0 ? (
-              <p className="cp-empty">
-                <Icon name="building" size={18} />
-                {t(L.noBranches)}
-              </p>
-            ) : (
-              <ul className="cp-branch-list">
-                {branches.map((b) => {
-                  const branchAddress = pick(b, "address");
-                  return (
-                    <li key={b.id}>
-                      <Link to="/clinics/$slug/branches/$branchSlug" params={{ slug, branchSlug: b.slug }} className="cp-branch">
-                        <span className="cp-branch-thumb">
-                          {b.coverUrl ? <FitImage src={b.coverUrl} className="absolute inset-0" /> : <Icon name="building" size={24} />}
-                        </span>
-                        <span className="cp-branch-text">
-                          <strong>{clinicName(b)}</strong>
-                          <span>{[cityName(lang, b.city), branchAddress].filter(Boolean).join(" · ")}</span>
-                          {b.phone ? <small>{b.phone}</small> : null}
-                        </span>
-                        <span className="cp-branch-go" aria-label={t(L.open)}>
-                          <Icon name="chevron" size={18} />
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </ProfileSection>
+          {show("branches") ? (
+            <ProfileSection id="branches" icon="building" kicker={t(L.branchesKicker)} title={t(L.branches)} count={branches.length || undefined}>
+              {branches.length === 0 ? (
+                <p className="cp-empty">
+                  <Icon name="building" size={18} />
+                  {t(L.noBranches)}
+                </p>
+              ) : (
+                <ul className="cp-branch-list">
+                  {branches.map((b) => {
+                    const branchAddress = pick(b, "address");
+                    return (
+                      <li key={b.id}>
+                        <Link to="/clinics/$slug/branches/$branchSlug" params={{ slug, branchSlug: b.slug }} className="cp-branch">
+                          <span className="cp-branch-thumb">
+                            {b.coverUrl ? <FitImage src={b.coverUrl} className="absolute inset-0" /> : <Icon name="building" size={24} />}
+                          </span>
+                          <span className="cp-branch-text">
+                            <strong>{clinicName(b)}</strong>
+                            <span>{[cityName(lang, b.city), branchAddress].filter(Boolean).join(" · ")}</span>
+                            {b.phone ? <small>{b.phone}</small> : null}
+                          </span>
+                          <span className="cp-branch-go" aria-label={t(L.open)}>
+                            <Icon name="chevron" size={18} />
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </ProfileSection>
+          ) : null}
         </div>
 
         <aside className="cp-aside">

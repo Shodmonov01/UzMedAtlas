@@ -169,15 +169,17 @@
 .cp-tabs { display: flex; gap: 2px; min-width: 0; padding: 3px; overflow-x: auto; border-radius: 999px; background: var(--cp-fill); scrollbar-width: none; }
 .cp-bar.is-stuck .cp-tabs { background: var(--cp-fill-2); }
 .cp-tabs::-webkit-scrollbar { display: none; }
-.cp-tabs a { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 999px; color: var(--cp-2); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
-.cp-tabs a:hover { color: var(--ink); }
-.cp-tabs a.is-active { background: white; color: var(--ink); box-shadow: 0 1px 3px #0b2a3d1f, 0 0 0 1px #0b2a3d0a; }
-.cp-tabs a b { color: var(--cp-3); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cp-tabs a, .cp-tabs button { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 999px; color: var(--cp-2); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
+.cp-tabs a:hover, .cp-tabs button:hover { color: var(--ink); }
+.cp-tabs button { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
+.cp-tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.cp-tabs a.is-active, .cp-tabs button.is-active { background: white; color: var(--ink); box-shadow: 0 1px 3px #0b2a3d1f, 0 0 0 1px #0b2a3d0a; }
+.cp-tabs a b, .cp-tabs button b { color: var(--cp-3); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cp-bar-cta { display: inline-flex; flex-shrink: 0; align-items: center; height: 42px; padding: 0 20px; border-radius: 999px; background: var(--ink); color: white; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background-color .2s ease; }
 .cp-bar-cta:hover { background: #17405a; }
 @media (max-width: 1023px) {
   .cp-bar-cta { display: none; }
-  .cp-tabs a { height: 34px; padding: 0 14px; font-size: 13px; }
+  .cp-tabs a, .cp-tabs button { height: 34px; padding: 0 14px; font-size: 13px; }
 }
 @media (max-width: 767px) {
   .cp-bar-inner { padding: 8px 0; }
@@ -186,6 +188,10 @@
 /* ---------- Body ---------- */
 .cp-body { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: clamp(32px, 4vw, 64px); align-items: start; margin-top: clamp(28px, 3.6vw, 48px); }
 .cp-main { display: grid; gap: clamp(44px, 5vw, 72px); min-width: 0; }
+/* As tabs, the open tab's sections fade in when it is switched. */
+.cp-panel { animation: cp-panel-in .28s var(--ease-out) backwards; }
+@keyframes cp-panel-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .cp-panel { animation: none; } }
 .cp-aside { display: flex; flex-direction: column; gap: 14px; align-self: stretch; min-width: 0; }
 @media (max-width: 1099px) {
   .cp-body { grid-template-columns: minmax(0, 1fr); }

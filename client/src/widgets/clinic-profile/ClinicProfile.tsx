@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import {
   AirplaneTilt,
   BookOpenText,
@@ -1016,14 +1016,72 @@ export function QuickContact({
 
 export type BarSection = { id: string; label: string; count?: number };
 
-/** The section bar: glued under the site header, the current section on ink (followed while scrolling), and the
- *  request button at the end. It turns white once it sticks. */
-export function SectionBar({ sections, cta }: { sections: BarSection[]; cta: string }) {
+/** The id of the panel the section bar's tabs switch (when the bar is used as tabs). */
+export const SECTION_PANEL_ID = "cp-panel";
+
+/** The section bar: glued under the site header, the current section on ink, and the request button at the end. It
+ *  turns white once it sticks. Without `onSelect` its links scroll to the sections (the current one followed while
+ *  scrolling); with `onSelect` it is a row of tabs that swaps the content of SECTION_PANEL_ID in place, so the page
+ *  stays short. Any "#section" link on the page (the hero figures) then opens its tab as well. */
+export function SectionBar({ sections, cta, active: selected, onSelect }: { sections: BarSection[]; cta: string; active?: string; onSelect?: (id: string) => void }) {
   const bar = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLElement>(null);
-  const [active, setActive] = useState(sections[0]?.id || "");
+  const [spied, setSpied] = useState(sections[0]?.id || "");
   const [stuck, setStuck] = useState(false);
   const ids = sections.map((section) => section.id).join(" ");
+  const tabbed = Boolean(onSelect);
+  const active = tabbed ? selected || sections[0]?.id || "" : spied;
+
+  // Open a tab. If the reader has scrolled into the content (or came from a link above it, `reveal`), bring the
+  // content's top to just under the bar. The site header comes back on the way up and slides away on the way down.
+  const select = useCallback(
+    (id: string, reveal = false) => {
+      onSelect?.(id);
+      const el = bar.current;
+      const panel = document.getElementById(SECTION_PANEL_ID);
+      if (!el || !panel) return;
+      const top = panel.getBoundingClientRect().top;
+      if (!reveal && top >= el.getBoundingClientRect().bottom + 8) return;
+      const header = document.querySelector<HTMLElement>(".site-header-bar")?.offsetHeight || 0;
+      const up = window.scrollY + top - (header + el.offsetHeight + 20);
+      const target = up < window.scrollY ? up : window.scrollY + top - (el.offsetHeight + 20);
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: Math.max(0, target), behavior: smooth ? "smooth" : "auto" });
+    },
+    [onSelect],
+  );
+
+  // As tabs, a "#doctors" link anywhere on the page opens that tab instead of jumping to a hidden section.
+  useEffect(() => {
+    if (!tabbed) return;
+    const list = ids.split(" ").filter(Boolean);
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
+      const id = link?.getAttribute("href")?.slice(1) || "";
+      if (!list.includes(id)) return;
+      event.preventDefault();
+      select(id, true);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [tabbed, ids, select]);
+
+  // Arrow keys move between the tabs, as in any tab row.
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const list = sections.map((section) => section.id);
+    const index = list.indexOf(active);
+    const next =
+      event.key === "ArrowRight" ? list[(index + 1) % list.length]
+      : event.key === "ArrowLeft" ? list[(index - 1 + list.length) % list.length]
+      : event.key === "Home" ? list[0]
+      : event.key === "End" ? list[list.length - 1]
+      : null;
+    if (!next) return;
+    event.preventDefault();
+    select(next);
+    tabs.current?.querySelector<HTMLElement>(`#cp-tab-${next}`)?.focus();
+  };
 
   useEffect(() => {
     const list = ids.split(" ").filter(Boolean);
@@ -1035,6 +1093,7 @@ export function SectionBar({ sections, cta }: { sections: BarSection[]; cta: str
       const top = parseFloat(getComputedStyle(el).top) || 0;
       const box = el.getBoundingClientRect();
       setStuck(box.top <= top + 1);
+      if (tabbed) return;
       const line = box.bottom + 40;
       let current = list[0] || "";
       for (const id of list) {
@@ -1043,7 +1102,7 @@ export function SectionBar({ sections, cta }: { sections: BarSection[]; cta: str
       }
       // At the very bottom the last section is the current one, even when it is too short to reach the line.
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = list[list.length - 1] || current;
-      setActive(current);
+      setSpied(current);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -1056,12 +1115,12 @@ export function SectionBar({ sections, cta }: { sections: BarSection[]; cta: str
       window.removeEventListener("resize", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [ids]);
+  }, [ids, tabbed]);
 
   // Keep the current pill in view in the sideways row on phones.
   useEffect(() => {
     const row = tabs.current;
-    const link = row?.querySelector<HTMLElement>("a.is-active");
+    const link = row?.querySelector<HTMLElement>(".is-active");
     if (!row || !link) return;
     const left = link.offsetLeft - row.clientWidth / 2 + link.offsetWidth / 2;
     row.scrollTo({ left, behavior: "smooth" });
@@ -1070,14 +1129,38 @@ export function SectionBar({ sections, cta }: { sections: BarSection[]; cta: str
   return (
     <div ref={bar} className={`cp-bar${stuck ? " is-stuck" : ""}`}>
       <div className="wrap cp-bar-inner">
-        <nav ref={tabs} className="cp-tabs" aria-label="Sections">
-          {sections.map((section) => (
-            <a key={section.id} href={`#${section.id}`} className={active === section.id ? "is-active" : undefined} aria-current={active === section.id ? "true" : undefined}>
-              {section.label}
-              {section.count ? <b>{section.count}</b> : null}
-            </a>
-          ))}
-        </nav>
+        {tabbed ? (
+          <nav ref={tabs} className="cp-tabs" role="tablist" aria-label="Sections" onKeyDown={onKeyDown}>
+            {sections.map((section) => {
+              const on = active === section.id;
+              return (
+                <button
+                  key={section.id}
+                  id={`cp-tab-${section.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  aria-controls={SECTION_PANEL_ID}
+                  tabIndex={on ? 0 : -1}
+                  className={on ? "is-active" : undefined}
+                  onClick={() => select(section.id)}
+                >
+                  {section.label}
+                  {section.count ? <b>{section.count}</b> : null}
+                </button>
+              );
+            })}
+          </nav>
+        ) : (
+          <nav ref={tabs} className="cp-tabs" aria-label="Sections">
+            {sections.map((section) => (
+              <a key={section.id} href={`#${section.id}`} className={active === section.id ? "is-active" : undefined} aria-current={active === section.id ? "true" : undefined}>
+                {section.label}
+                {section.count ? <b>{section.count}</b> : null}
+              </a>
+            ))}
+          </nav>
+        )}
         <a href="#lead" className="cp-bar-cta">
           {cta}
         </a>

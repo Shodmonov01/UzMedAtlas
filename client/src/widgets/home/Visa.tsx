@@ -180,7 +180,7 @@ export function Visa() {
             <p className="section-lead">
               {t({
                 ru: `Граждане ${freeCount} стран могут приехать без визы, ещё ${specialCount} — на особых условиях.`,
-                uz: `${freeCount} ta davlat fuqarolari vizasiz kelishi mumkin, yana ${specialCount} tasi — maxsus shartlar bilan.`,
+                uz: `${freeCount} ta davlat fuqarolari vizasiz, yana ${specialCount} tasi – maxsus shartlar bilan kelishlari mumkin.`,
                 en: `Citizens of ${freeCount} countries can come without a visa, and ${specialCount} more on special conditions.`,
               })}
             </p>
