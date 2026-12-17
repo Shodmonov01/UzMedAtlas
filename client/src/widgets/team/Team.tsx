@@ -6,7 +6,7 @@ type Member = { role: Text; name: Text; org?: string; url?: string };
 const TEAM: Member[] = [
   { role: { ru: "Председатель Ассоциации", uz: "Assotsiatsiya raisi", en: "Chair of the Association" },
     name: { ru: "Салохиддин Мухитдинов", uz: "Saloxiddin Muxitdinov", en: "Salokhiddin Mukhitdinov" } },
-  { role: { ru: "Помощник председателя", uz: "Rais yordamchisi", en: "Assistant to the Chair" },
+  { role: { ru: "Менеджер проекта", uz: "Loyiha menejeri", en: "Project manager" },
     name: { ru: "Феруза Ризаева", uz: "Feruza Rizayeva", en: "Feruza Rizaeva" } },
   { role: { ru: "Медицинский маркетолог", uz: "Tibbiy marketolog", en: "Medical marketer" },
     name: { ru: "Шахноза Якубова", uz: "Shahnoza Yakubova", en: "Shakhnoza Yakubova" }, org: "Maestro Marketing Agency" },
