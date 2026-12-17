@@ -17,7 +17,7 @@ const TEAM: Member[] = [
   { role: { ru: "Редактор текстов на русском и узбекском языках", uz: "Rus va oʻzbek tillaridagi matnlar muharriri", en: "Russian and Uzbek Text Editor" },
     name: { ru: "Азиза Расулова", uz: "Aziza Rasulova", en: "Aziza Rasulova" } },
   { role: { ru: "Редактор текстов на английском языке", uz: "Ingliz tilidagi matnlar muharriri", en: "English Text Editor" },
-    name: { ru: "Вахид Умиров", uz: "Vahid Umirov", en: "Vakhid Umirov" } },
+    name: { ru: "Вахид Умиров", uz: "Vohid Umirov", en: "Vakhid Umirov" } },
   { role: { ru: "Разработчик электронной версии", uz: "Elektron versiya ishlab chiquvchisi", en: "Electronic Version Developer" },
     name: { ru: "Б. Б. Рахмонбердиев", uz: "B. B. Raxmonberdiyev", en: "B. B. Rakhmonberdiev" }, org: "RZB TECH agency", url: "https://rzbtech.uz/ru" },
 ];
