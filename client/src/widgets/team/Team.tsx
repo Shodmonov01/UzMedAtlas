@@ -8,7 +8,7 @@ const TEAM: Member[] = [
     name: { ru: "Салохиддин Мухитдинов", uz: "Saloxiddin Muxitdinov", en: "Salokhiddin Mukhitdinov" } },
   { role: { ru: "Менеджер проекта", uz: "Loyiha menejeri", en: "Project manager" },
     name: { ru: "Феруза Ризаева", uz: "Feruza Rizayeva", en: "Feruza Rizaeva" } },
-  { role: { ru: "Медицинский маркетолог", uz: "Tibbiy marketolog", en: "Medical marketer" },
+  { role: { ru: "Специалист по маркетингу", uz: "Marketing mutaxassisi", en: "Marketing specialist" },
     name: { ru: "Шахноза Якубова", uz: "Shahnoza Yakubova", en: "Shakhnoza Yakubova" }, org: "Maestro Marketing Agency" },
   { role: { ru: "Дизайнер", uz: "Dizayner", en: "Designer" },
     name: { ru: "Дарья Новикова", uz: "Dariya Novikova", en: "Daria Novikova" } },
