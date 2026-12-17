@@ -4,21 +4,21 @@ import { useLang, type Text } from "@/shared/i18n/lang";
 type Member = { role: Text; name: Text; org?: string; url?: string };
 
 const TEAM: Member[] = [
-  { role: { ru: "Председатель Ассоциации", uz: "Assotsiatsiya raisi", en: "Chair of the Association" },
+  { role: { ru: "Председатель Ассоциации", uz: "Assotsiatsiya raisi", en: "Chairman of the Association" },
     name: { ru: "Салохиддин Мухитдинов", uz: "Saloxiddin Muxitdinov", en: "Salokhiddin Mukhitdinov" } },
-  { role: { ru: "Менеджер проекта", uz: "Loyiha menejeri", en: "Project manager" },
+  { role: { ru: "Менеджер проекта", uz: "Loyiha menejeri", en: "Project Manager" },
     name: { ru: "Феруза Ризаева", uz: "Feruza Rizayeva", en: "Feruza Rizaeva" } },
-  { role: { ru: "Специалист по маркетингу", uz: "Marketing mutaxassisi", en: "Marketing specialist" },
+  { role: { ru: "Специалист по маркетингу", uz: "Marketing mutaxassisi", en: "Marketing Specialist" },
     name: { ru: "Шахноза Якубова", uz: "Shahnoza Yakubova", en: "Shakhnoza Yakubova" }, org: "Maestro Marketing Agency" },
   { role: { ru: "Дизайнер", uz: "Dizayner", en: "Designer" },
     name: { ru: "Дарья Новикова", uz: "Dariya Novikova", en: "Daria Novikova" } },
-  { role: { ru: "Разработчик концепции журнала", uz: "Jurnal konsepsiyasi ishlab chiquvchisi", en: "Journal concept developer" },
+  { role: { ru: "Автор концепции журнала", uz: "Jurnal konsepsiyasi muallifi", en: "Journal Concept Developer" },
     name: { ru: "Азиз Назаров", uz: "Aziz Nazarov", en: "Aziz Nazarov" } },
-  { role: { ru: "Редактор русского и узбекского текстов", uz: "Rus va oʻzbek tilidagi matnlar muharriri", en: "Russian and Uzbek text editor" },
+  { role: { ru: "Редактор текстов на русском и узбекском языках", uz: "Rus va oʻzbek tillaridagi matnlar muharriri", en: "Russian and Uzbek Text Editor" },
     name: { ru: "Азиза Расулова", uz: "Aziza Rasulova", en: "Aziza Rasulova" } },
-  { role: { ru: "Редактор английского текста", uz: "Ingliz tilidagi matnlar muharriri", en: "English text editor" },
+  { role: { ru: "Редактор текстов на английском языке", uz: "Ingliz tilidagi matnlar muharriri", en: "English Text Editor" },
     name: { ru: "Вахид Умиров", uz: "Vahid Umirov", en: "Vakhid Umirov" } },
-  { role: { ru: "Разработчик электронной версии", uz: "Elektron versiya ishlab chiquvchisi", en: "Developer of the digital edition" },
+  { role: { ru: "Разработчик электронной версии", uz: "Elektron versiya ishlab chiquvchisi", en: "Electronic Version Developer" },
     name: { ru: "Б. Б. Рахмонбердиев", uz: "B. B. Raxmonberdiyev", en: "B. B. Rakhmonberdiev" }, org: "RZB TECH agency", url: "https://rzbtech.uz/ru" },
 ];
 
