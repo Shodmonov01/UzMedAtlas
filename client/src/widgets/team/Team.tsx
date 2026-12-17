@@ -12,8 +12,12 @@ const TEAM: Member[] = [
     name: { ru: "Шахноза Якубова", uz: "Shahnoza Yakubova", en: "Shakhnoza Yakubova" }, org: "Maestro Marketing Agency" },
   { role: { ru: "Дизайнер", uz: "Dizayner", en: "Designer" },
     name: { ru: "Дарья Новикова", uz: "Dariya Novikova", en: "Daria Novikova" } },
-  { role: { ru: "Редактор", uz: "Muharrir", en: "Editor" },
+  { role: { ru: "Разработчик концепции журнала", uz: "Jurnal konsepsiyasi ishlab chiquvchisi", en: "Journal concept developer" },
+    name: { ru: "Азиз Назаров", uz: "Aziz Nazarov", en: "Aziz Nazarov" } },
+  { role: { ru: "Редактор русского и узбекского текстов", uz: "Rus va oʻzbek tilidagi matnlar muharriri", en: "Russian and Uzbek text editor" },
     name: { ru: "Азиза Расулова", uz: "Aziza Rasulova", en: "Aziza Rasulova" } },
+  { role: { ru: "Редактор английского текста", uz: "Ingliz tilidagi matnlar muharriri", en: "English text editor" },
+    name: { ru: "Вахид Умиров", uz: "Vahid Umirov", en: "Vakhid Umirov" } },
   { role: { ru: "Разработчик электронной версии", uz: "Elektron versiya ishlab chiquvchisi", en: "Developer of the digital edition" },
     name: { ru: "Б. Б. Рахмонбердиев", uz: "B. B. Raxmonberdiyev", en: "B. B. Rakhmonberdiev" }, org: "RZB TECH agency", url: "https://rzbtech.uz/ru" },
 ];
