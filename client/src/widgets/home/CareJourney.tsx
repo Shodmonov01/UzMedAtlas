@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { MOTION_OK, ScrollTrigger, gsap, useGSAP } from "@/shared/lib/gsap";
-import { useLang } from "@/shared/i18n/lang";
+import { RichText, useLang } from "@/shared/i18n/lang";
 
 /** Solid, rounded glyphs in the manner of the iPhone's system symbols. Details marked .ic-cut are drawn in the
  *  colour of the tile behind, so they read as cut out of the shape. */
@@ -94,7 +94,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
  *  scrolling back takes it apart again. With reduced motion everything is simply in place. */
 export function CareJourney() {
   const root = useRef<HTMLElement>(null);
-  const { lang, t } = useLang();
+  const { t } = useLang();
 
   useGSAP(
     () => {
@@ -188,19 +188,7 @@ export function CareJourney() {
         <div className="journey-aside">
           <div className="journey-aside-inner">
             <h2 id="journey-title" className="section-title">
-              {lang === "uz" ? (
-                <>
-                  Davolanish <em>Oʻzbekistonda</em> qanday oʻtadi
-                </>
-              ) : lang === "en" ? (
-                <>
-                  How treatment <em>in&nbsp;Uzbekistan</em> works
-                </>
-              ) : (
-                <>
-                  Как проходит лечение <em>в&nbsp;Узбекистане</em>
-                </>
-              )}
+              <RichText text={t({ ru: "Как проходит лечение *в Узбекистане*", uz: "Davolanish *Oʻzbekistonda* qanday oʻtadi", en: "How treatment *in Uzbekistan* works" })} />
             </h2>
             <p className="section-lead">
               {t({

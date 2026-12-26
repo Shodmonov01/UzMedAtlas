@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { LazyMotion, domAnimation } from "motion/react";
 import { routeTree } from "./app/router/routeTree.gen";
+import { initialLang, loadLang } from "./shared/i18n/lang";
 import { Preloader } from "./shared/ui/Preloader";
 import "./app/styles/globals.css";
 
@@ -50,15 +51,19 @@ declare module "@tanstack/react-router" {
   }
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    {/* Motion's animation features are loaded once here; components use the light `m` elements. */}
-    <LazyMotion features={domAnimation}>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-      {/* Outside the router, so it is on screen from the very first render, before the page's code has arrived. */}
-      <Preloader />
-    </LazyMotion>
-  </StrictMode>,
-);
+const start = () =>
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      {/* Motion's animation features are loaded once here; components use the light `m` elements. */}
+      <LazyMotion features={domAnimation}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+        {/* Outside the router, so it is on screen from the very first render, before the page's code has arrived. */}
+        <Preloader />
+      </LazyMotion>
+    </StrictMode>,
+  );
+
+// The visitor's language may need its dictionary first (Kazakh, Chinese, German, Turkish); without it the page is English.
+loadLang(initialLang()).then(start, start);

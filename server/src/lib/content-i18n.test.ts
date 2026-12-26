@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { setContentTranslations, withContentTranslations } from "./content-i18n";
 
@@ -45,6 +46,36 @@ describe("withContentTranslations", () => {
     });
     const result = withContentTranslations({ nameRu: "Роботическая хирургия", nameEn: "Robotic surgery" }) as Record<string, unknown>;
     expect(result).toMatchObject({ nameRu: "Роботизированная хирургия", nameUz: "Robotlashtirilgan jarrohlik", nameEn: "Robotic surgery" });
+  });
+
+  it("adds the site's added languages beside a text and a name kept in one field", () => {
+    setContentTranslations({
+      "Кардиология": { uz: "Kardiologiya", kk: "Кардиология", tr: "Kardiyoloji", de: "Kardiologie", zh: "心脏科" },
+      "Pentax (Япония)": { tr: "Pentax (Japonya)" },
+    });
+    const result = withContentTranslations({ nameRu: "Кардиология", equipment: [{ manufacturer: "Pentax (Япония)" }] }) as Record<string, unknown> & {
+      equipment: Record<string, unknown>[];
+    };
+    expect(result).toMatchObject({ nameKk: "Кардиология", nameTr: "Kardiyoloji", nameDe: "Kardiologie", nameZh: "心脏科" });
+    expect(result.equipment[0].manufacturerTr).toBe("Pentax (Japonya)");
+  });
+
+  it("reads the files of the added languages: same lines as the Russian, no Cyrillic outside Kazakh", () => {
+    const read = (file: string) => JSON.parse(fs.readFileSync(new URL(`../i18n/${file}`, import.meta.url), "utf8"));
+    const lines = (text: string) => text.trim().split("\n").length;
+    const table = read("content-translations.json").entries as Record<string, { en?: string }>;
+    const known = Object.keys(table).filter((ru) => /[Ѐ-ӿ]/.test(ru) && !table[ru].en);
+    for (const lang of ["kk", "tr", "de", "zh"]) {
+      const texts = read(`content-locales/${lang}.json`) as Record<string, string>;
+      // Kazakh leaves out what is spelled the same as in Russian; the others have every text with Russian letters.
+      if (lang !== "kk") expect(known.filter((ru) => !texts[ru])).toEqual([]);
+      for (const [ru, text] of Object.entries(texts)) {
+        expect(lines(text), `${lang}: ${ru}`).toBe(lines(ru));
+        if (lang !== "kk") expect(text, `${lang}: ${ru}`).not.toMatch(/[Ѐ-ӿ]/);
+      }
+    }
+    const result = withContentTranslations({ roleRu: "Врач-уролог" }) as Record<string, unknown>;
+    expect(result).toMatchObject({ roleTr: "Ürolog", roleDe: "Urologe", roleZh: "泌尿科医生" });
   });
 
   it("leaves a Russian text it has no translation for (or one that changed) alone", () => {

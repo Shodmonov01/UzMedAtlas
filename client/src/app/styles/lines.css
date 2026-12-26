@@ -1,0 +1,130 @@
+/* ---------- Home page: the quiet line look of "Why Uzbekistan" on every light section ---------- */
+/* Everything sits straight on the paper: no white cards, no shadows, no gradients. Soft ink hairlines divide the rows
+   and columns, labels are white pills with a hairline and a green dot, titles are weight 500 with one green phrase.
+   Scoped to .home and loaded last, so the shared pieces (clinic tiles on /saved, buttons, dialogs) keep their own look
+   elsewhere. The hero, the navy team, the footer and the photos are not touched. */
+.home { --hair: #0b2a3d17; }
+
+/* Labels and titles */
+.home :is(.story-chip, .visa-kicker, .faq-kicker, .contacts-kicker, .catalog-tourism-head .eyebrow) {
+  display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 6px 14px 6px 12px; background: white; box-shadow: inset 0 0 0 1px var(--hair); font-weight: 500; }
+.home :is(.story-chip, .visa-kicker, .faq-kicker, .contacts-kicker, .catalog-tourism-head .eyebrow)::before {
+  content: ""; flex-shrink: 0; width: 7px; height: 7px; border-radius: 999px; background: var(--accent-deep); }
+.home .visa-kicker > svg { display: none; }
+.home :is(.directions, .catalog, .visa) .section-title, .home :is(.faq-title, .contacts-title, .catalog-tourism-head h3) { font-weight: 500; }
+.home :is(.faq-title, .contacts-title) em { background: none; color: var(--accent-deep); font-weight: 500; }
+.home :is(.faq, .catalog, .cmap-card) .pill-btn.is-ink .pill-btn-icon { background: white; color: var(--ink); }
+
+/* Photos of the country: the same paper as its neighbours, set off by a hairline */
+.home .story { padding-top: 0; background: transparent; }
+.home .story > .story-head { padding-top: clamp(72px, 8vw, 128px); }
+
+/* Specialties: the two drifting rows run between hairlines */
+.home .directions { padding-top: 0; }
+.home .directions-rows { gap: 0; border-block: 1px solid var(--hair); }
+.home .directions-row { padding-block: clamp(14px, 1.6vw, 24px); }
+.home .directions-row + .directions-row { box-shadow: 0 -1px 0 var(--hair); }
+.home .direction-link { font-weight: 500; }
+
+/* Clinic search, view switch and buttons: hairline outlines, no shadow */
+.home .search-main { box-shadow: 0 0 0 1px var(--hair); }
+.home .search-main:focus-within { box-shadow: 0 0 0 2px var(--primary); }
+.home :is(.catalog-views, .catalog-near:not(.is-on)) { box-shadow: inset 0 0 0 1px var(--hair); }
+.home .catalog-more .pill-btn { box-shadow: inset 0 0 0 1px var(--hair); }
+
+/* Clinics: open columns in a ruled grid. Each cell draws the line above it and the line on its left inside the gaps;
+   the grid clips the ones that fall outside its left edge. */
+.home .clinic-tiles { --gap: clamp(32px, 3.4vw, 48px); gap: 0 var(--gap); overflow-x: clip; border-bottom: 1px solid var(--hair); }
+.home .clinic-tiles > * { position: relative; padding-block: calc(var(--gap) / 2); }
+.home .clinic-tiles > *::before { content: ""; position: absolute; top: 0; right: 0; left: calc(var(--gap) * -1); height: 1px; background: var(--hair); pointer-events: none; }
+.home .clinic-tiles > *::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--gap) / -2); width: 1px; background: var(--hair); pointer-events: none; }
+.home .clinic-tile { border-radius: 19px; background: none; box-shadow: none; }
+.home .clinic-card > .clinic-tile { padding: 0; }
+.home :is(.clinic-tile:hover, .clinic-card:hover > .clinic-tile) { transform: none; box-shadow: none; }
+.home .clinic-card-save { top: calc(var(--gap) / 2 + 10px); right: 10px; box-shadow: none; }
+.home .clinic-card:hover > .clinic-card-save { transform: none; }
+.home .clinic-tile:focus-visible { outline-offset: -2px; }
+.home .clinic-tile-placeholder { background: var(--primary-soft); }
+.home .clinic-tile-body { padding: 20px 0 18px; }
+.home .clinic-tile-body h3 { font-weight: 600; }
+.home .clinic-tile-tags > span { background: none; box-shadow: inset 0 0 0 1px var(--hair); font-weight: 500; }
+.home .clinic-tile-foot { padding: 14px 0 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
+.home .clinic-tile-langs > span:not(.clinic-tile-langs-more) { background: none; box-shadow: inset 0 0 0 1px var(--hair); }
+.home .clinic-tile-arrow { box-shadow: inset 0 0 0 1px var(--hair); }
+
+/* Hotels: one ruled row */
+.home .catalog-tourism { border-top-color: var(--hair); }
+.home .catalog-hotels .hotels-soon { padding-inline: 0; border-block: 1px solid var(--hair); border-radius: 0; background: none; box-shadow: none; }
+.home .hotels-soon-icon { background: white; box-shadow: inset 0 0 0 1px var(--hair); }
+.home .hotels-soon-title { font-weight: 600; }
+
+/* Visa: the board opens onto the paper between two hairlines; the chosen stay is an outlined pill */
+.home .visa-field { box-shadow: 0 0 0 1px var(--hair); }
+.home .visa-field:focus-within { box-shadow: 0 0 0 2px var(--primary); }
+.home .visa-board { padding: 0; border-block: 1px solid var(--hair); border-radius: 0; background: none; box-shadow: none; }
+.home .visa-tabs { display: flex; gap: 6px; padding: 18px 0; border-bottom: 1px solid var(--hair); border-radius: 0; background: none; }
+.home .visa-tabs button { font-weight: 500; }
+.home .visa-tabs button.is-active { background: white; color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair); }
+.home .visa-tabs button.is-active b { color: var(--accent-deep); }
+.home .visa-tabs button:focus-visible { outline-offset: -2px; }
+.home .visa-panel { padding-bottom: 24px; }
+.home .visa-countries > li { font-weight: 500; }
+.home .visa-more { background: white; box-shadow: inset 0 0 0 1px var(--hair); font-weight: 500; }
+.home .visa-special-icon { background: white; box-shadow: inset 0 0 0 1px var(--hair); }
+.home .visa-before { margin-top: clamp(24px, 2.6vw, 36px); }
+
+/* The association: the same centred composition, held by two hairlines instead of a white card */
+.home .assoc-card { border-block: 1px solid var(--hair); border-radius: 0; background: none; box-shadow: none; }
+.home .assoc-name { font-weight: 500; }
+
+/* Questions: a ruled list */
+.home .faq-list { gap: 0; border-top: 1px solid var(--hair); }
+.home .faq-item { border-bottom: 1px solid var(--hair); border-radius: 0; background: none; box-shadow: none; }
+.home .faq-item button { padding: 24px 0; border-radius: 0; font-weight: 500; }
+.home .faq-icon { background: white; box-shadow: inset 0 0 0 1px var(--hair); }
+.home .faq-answer p { padding: 0 56px 28px 0; }
+
+/* Contacts: four columns split by hairlines, like the three figures */
+.home .contacts-grid { gap: 0; border-block: 1px solid var(--hair); }
+.home .contacts-grid > li + li { border-left: 1px solid var(--hair); }
+.home .contact-card { padding: clamp(24px, 2.4vw, 36px); border-radius: 0; background: none; }
+.home .contacts-grid > li:first-child .contact-card { padding-left: 0; }
+.home .contacts-grid > li:last-child .contact-card { padding-right: 0; }
+.home .contact-card:hover { transform: none; box-shadow: none; }
+.home .contact-card:focus-visible { outline-offset: -2px; }
+.home .contact-card-icon { border-radius: 999px; background: white; box-shadow: inset 0 0 0 1px var(--hair); color: var(--accent-deep); }
+.home .contact-card-value { font-weight: 600; }
+@media (max-width: 1100px) {
+  .home .contacts-grid > li:nth-child(odd) { border-left: 0; }
+  .home .contacts-grid > li:nth-child(odd) .contact-card { padding-left: 0; }
+  .home .contacts-grid > li:nth-child(even) .contact-card { padding-right: 0; }
+  .home .contacts-grid > li:nth-child(n + 3) { border-top: 1px solid var(--hair); }
+}
+@media (max-width: 559px) {
+  .home .contacts-grid > li + li { border-top: 1px solid var(--hair); border-left: 0; }
+  .home .contacts-grid .contact-card { padding: 22px 0; }
+}
+
+@media (max-width: 767px) {
+  /* Specialties: a ruled two-column grid */
+  .home .directions-cards { gap: 0; border-block: 1px solid var(--hair); }
+  .home .directions-cards > li:nth-child(even) { border-left: 1px solid var(--hair); }
+  .home .directions-cards > li:nth-child(n + 3) { border-top: 1px solid var(--hair); }
+  .home .direction-card { height: 100%; padding: 18px 14px; border-radius: 0; background: none; box-shadow: none; }
+  .home .directions-cards > li:nth-child(odd) .direction-card { padding-left: 0; }
+  .home .direction-card-arrow { right: 6px; }
+  .home .directions-cards > li:nth-child(even) .direction-card-arrow { right: -8px; }
+  .home .direction-card:active { background: white; }
+  .home .direction-card-icon { background: white; box-shadow: inset 0 0 0 1px var(--hair); }
+  .home .direction-card-arrow { background: none; color: var(--muted); }
+  .home .direction-card-name { font-weight: 600; }
+  .home .directions-more .pill-btn { box-shadow: inset 0 0 0 1px var(--hair); }
+
+  .home .visa-tabs button { background: none; box-shadow: inset 0 0 0 1px var(--hair); }
+  .home .visa-tabs button.is-active { background: var(--ink); color: white; box-shadow: none; }
+  .home .visa-tabs button.is-active b { color: #ffffffa3; }
+
+  .home .faq-item button { padding: 20px 0; }
+  .home .faq-answer p { padding: 0 24px 22px 0; }
+}
+

@@ -1,10 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Baby, CaretDown, Info, MagnifyingGlass, Stamp, X } from "@phosphor-icons/react";
-import { useLang, type Lang, type Text } from "@/shared/i18n/lang";
+import { RichText, useLang, baseLang, type Lang, type Text, type SiteLang } from "@/shared/i18n/lang";
 import { glideTo } from "@/shared/lib/gsap";
 import { PhotoLightbox } from "@/shared/ui/PhotoCarousel";
-import {
-  FLAG_COLUMNS,
+import { countryName, FLAG_COLUMNS,
   FLAG_ORDER,
   FLAG_ROWS,
   VISA_GROUPS,
@@ -14,8 +13,7 @@ import {
   type VisaCountry,
   type VisaGroup,
   type VisaGroupId,
-  type VisaSpecial,
-} from "./visa-data";
+  type VisaSpecial, } from "./visa-data";
 
 /** The Foreign Ministry's page in the reader's language. */
 const MFA: Record<Lang, string> = { ru: "https://gov.uz/ru/mfa", uz: "https://gov.uz/uz/mfa", en: "https://gov.uz/en/mfa" };
@@ -36,10 +34,10 @@ function lower(text: string) {
 
 type Entry = { country: VisaCountry; keys: string[]; group?: VisaGroup; special?: VisaSpecial };
 
-/** Every country with the names it can be found by (in the three languages and the usual other names). */
-function buildIndex(): Entry[] {
+/** Every country with the names it can be found by (in the three languages, the reader's own and the usual other names). */
+function buildIndex(lang: SiteLang): Entry[] {
   const keysOf = (country: VisaCountry) =>
-    [country.name.en, country.name.ru, country.name.uz, country.alt || ""].map(normalizeName).filter(Boolean);
+    [country.name.en, country.name.ru, country.name.uz, countryName(lang, country), country.alt || ""].map(normalizeName).filter(Boolean);
   return [
     ...VISA_GROUPS.flatMap((group) => group.regions.flatMap((region) => region.countries.map((country) => ({ country, keys: keysOf(country), group })))),
     ...VISA_SPECIAL.flatMap((special) => special.countries.map((country) => ({ country, keys: keysOf(country), special }))),
@@ -89,7 +87,8 @@ export function Visa() {
   const [open, setOpen] = useState(false);
   const [doc, setDoc] = useState<number | null>(null);
   const limit = useCountryLimit();
-  const index = useMemo(buildIndex, []);
+  const index = useMemo(() => buildIndex(lang), [lang]);
+  const nameOf = (country: VisaCountry) => countryName(lang, country);
 
   const needle = normalizeName(query);
   const found = useMemo(() => {
@@ -103,7 +102,7 @@ export function Visa() {
     return index
       .map((entry) => ({ entry, rank: score(entry) }))
       .filter((item) => item.rank >= 0)
-      .sort((a, b) => a.rank - b.rank || a.entry.country.name[lang].localeCompare(b.entry.country.name[lang]))
+      .sort((a, b) => a.rank - b.rank || countryName(lang, a.entry.country).localeCompare(countryName(lang, b.entry.country), lang))
       .slice(0, 6)
       .map((item) => item.entry);
   }, [index, needle, lang]);
@@ -163,19 +162,7 @@ export function Visa() {
               {t({ ru: "Виза", uz: "Viza", en: "Visa" })}
             </p>
             <h2 id="visa-title" className="section-title">
-              {lang === "uz" ? (
-                <>
-                  Oʻzbekistonga <em>vizasiz</em> kirish
-                </>
-              ) : lang === "en" ? (
-                <>
-                  Entering Uzbekistan <em>visa-free</em>
-                </>
-              ) : (
-                <>
-                  Въезд в Узбекистан <em>без визы</em>
-                </>
-              )}
+              <RichText text={t({ ru: "Въезд в Узбекистан *без визы*", uz: "Oʻzbekistonga *vizasiz* kirish", en: "Entering Uzbekistan *visa-free*" })} />
             </h2>
             <p className="section-lead">
               {t({
@@ -220,7 +207,7 @@ export function Visa() {
                   <li key={country.code} className={special ? "is-special" : undefined}>
                     <Flag code={country.code} />
                     <div className="min-w-0">
-                      <strong>{t(country.name)}</strong>
+                      <strong>{nameOf(country)}</strong>
                       <span className="visa-status">
                         {special
                           ? `${t({ ru: "Без визы на особых условиях", uz: "Maxsus shartlar bilan vizasiz", en: "Visa-free on special conditions" })} · ${t(special.days)}`
@@ -280,7 +267,7 @@ export function Visa() {
                       {region.countries.map((country) => (
                         <li key={country.code}>
                           <Flag code={country.code} />
-                          <span>{t(country.name)}</span>
+                          <span>{nameOf(country)}</span>
                         </li>
                       ))}
                     </ul>
@@ -312,7 +299,7 @@ export function Visa() {
                     </span>
                     <div className="min-w-0">
                       <strong>
-                        {special.title ? t(special.title) : special.countries.map((country) => t(country.name)).join(", ")}
+                        {special.title ? t(special.title) : special.countries.map((country) => nameOf(country)).join(", ")}
                         <span> · {t(special.days)}</span>
                       </strong>
                       <p>{t(special.text)}</p>
@@ -357,7 +344,7 @@ export function Visa() {
                 </small>
               </span>
             </button>
-            <a href={MFA[lang]} target="_blank" rel="noreferrer" className="visa-before-link">
+            <a href={MFA[baseLang(lang)]} target="_blank" rel="noreferrer" className="visa-before-link">
               {t({ ru: "МИД Узбекистана", uz: "Oʻzbekiston TIV", en: "Foreign Ministry of Uzbekistan" })}
               <ArrowUpRight size={18} weight="bold" aria-hidden="true" />
             </a>

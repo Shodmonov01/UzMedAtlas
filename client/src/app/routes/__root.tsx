@@ -84,7 +84,7 @@ function RootShell() {
     // The clinic cabinet keeps a language of its own (Uzbek until the clinic picks another): switching it there never
     // changes the public site's language, and the site's switch never changes the cabinet's.
     return pathname.startsWith("/cabinet") ? (
-      <LanguageProvider storageKey="uma_cabinet_lang" fallback="uz">
+      <LanguageProvider cabinet={{ storageKey: "uma_cabinet_lang", fallback: "uz" }}>
         {workspace}
       </LanguageProvider>
     ) : (

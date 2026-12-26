@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { MOTION_OK, ScrollTrigger, gsap, useGSAP } from "@/shared/lib/gsap";
 import { PhotoLightbox, type GalleryPhoto } from "@/shared/ui/PhotoCarousel";
-import { useLang, type Text } from "@/shared/i18n/lang";
+import { RichText, useLang, type Text } from "@/shared/i18n/lang";
 
 type Place = { photo: string; place: Text; city: Text; alt: Text };
 
@@ -48,7 +48,7 @@ const ROWS = [PLACES.filter((_, i) => i % 2 === 0), PLACES.filter((_, i) => i % 
 export function Gallery() {
   const root = useRef<HTMLElement>(null);
   const [viewing, setViewing] = useState<number | null>(null);
-  const { lang, t } = useLang();
+  const { t } = useLang();
   // The same photos for the full-screen viewer, captioned "place · city".
   const viewer: GalleryPhoto[] = PLACES.map((p) => ({ id: p.photo, url: `/images/discover/${p.photo}.webp`, alt: `${t(p.place)} · ${t(p.city)}` }));
 
@@ -94,19 +94,7 @@ export function Gallery() {
         <div>
           <p className="story-chip">{t({ ru: "Наша страна", uz: "Bizning yurt", en: "Our country" })}</p>
           <h2 id="story-title" className="story-title">
-            {lang === "ru" ? (
-              <>
-                Узбекистан <em>в фотографиях</em>
-              </>
-            ) : lang === "uz" ? (
-              <>
-                Oʻzbekiston <em>suratlarda</em>
-              </>
-            ) : (
-              <>
-                Uzbekistan <em>in photos</em>
-              </>
-            )}
+            <RichText text={t({ ru: "Узбекистан *в фотографиях*", uz: "Oʻzbekiston *suratlarda*", en: "Uzbekistan *in photos*" })} />
           </h2>
         </div>
         <p className="story-lead">

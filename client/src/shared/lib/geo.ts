@@ -1,5 +1,5 @@
 import type { ClinicPoint } from "@/shared/api/client";
-import type { Lang } from "@/shared/i18n/lang";
+import { textIn, type SiteLang, type Text } from "@/shared/i18n/lang";
 
 export type LatLng = { lat: number; lng: number };
 
@@ -29,13 +29,13 @@ export function nearestPoint(points: ClinicPoint[] | undefined, here: LatLng) {
   return best;
 }
 
-const LOCALES: Record<Lang, string> = { ru: "ru-RU", uz: "uz-UZ", en: "en-US" };
-const UNITS: Record<Lang, { km: string; m: string }> = { ru: { km: "км", m: "м" }, uz: { km: "km", m: "m" }, en: { km: "km", m: "m" } };
+const LOCALES: Record<SiteLang, string> = { ru: "ru-RU", uz: "uz-UZ", en: "en-US", kk: "kk-KZ", zh: "zh-CN", de: "de-DE", tr: "tr-TR" };
+const KM: Text = { ru: "км", uz: "km", en: "km" };
+const M: Text = { ru: "м", uz: "m", en: "m" };
 
 /** "850 m", "2.4 km", "38 km", in the site language. */
-export function formatDistance(km: number, lang: Lang) {
-  const unit = UNITS[lang];
-  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} ${unit.m}`;
+export function formatDistance(km: number, lang: SiteLang) {
+  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} ${textIn(lang, M)}`;
   const value = km.toLocaleString(LOCALES[lang], { maximumFractionDigits: km < 10 ? 1 : 0 });
-  return `${value} ${unit.km}`;
+  return `${value} ${textIn(lang, KM)}`;
 }

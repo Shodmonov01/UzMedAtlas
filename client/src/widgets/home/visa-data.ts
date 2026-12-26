@@ -1,4 +1,4 @@
-import type { Text } from "@/shared/i18n/lang";
+import { baseLang, type SiteLang, type Text } from "@/shared/i18n/lang";
 
 /*
   Visa-free entry to Uzbekistan, from the team's infographic "Въезд в Узбекистан без визы" (MedGuide_viza_logo.png,
@@ -22,6 +22,17 @@ export const FLAG_ROWS = 8;
 export type VisaCountry = { code: string; name: Text; alt?: string };
 
 const c = (code: string, en: string, ru: string, uz: string, alt?: string): VisaCountry => ({ code, name: { en, ru, uz }, alt });
+
+/** A country's name in the reader's language; for the languages not written below, the browser's own list of names. */
+export function countryName(lang: SiteLang, country: VisaCountry) {
+  const base = baseLang(lang);
+  if (base === lang) return country.name[base];
+  try {
+    return new Intl.DisplayNames([lang], { type: "region" }).of(country.code.toUpperCase()) || country.name.en;
+  } catch {
+    return country.name.en;
+  }
+}
 
 export type VisaGroupId = "free" | "60" | "30" | "10";
 

@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { useLang, type Text } from "@/shared/i18n/lang";
+import { RichText, useLang, type Text } from "@/shared/i18n/lang";
 
 // The association's contacts, as published on uztta.uz; the section follows that site's contacts block.
 const line = (shape: ReactNode) => (
@@ -55,7 +55,7 @@ export const CONTACTS: { label: Text; value: Text; href: string; external?: bool
  *  value at the bottom. They rise in once when the section comes into view. */
 export function Contacts() {
   const root = useRef<HTMLElement>(null);
-  const { lang, t } = useLang();
+  const { t } = useLang();
 
   return (
     <section ref={root} id="contacts" className="contacts" aria-labelledby="contacts-title">
@@ -63,19 +63,7 @@ export function Contacts() {
         <div className="contacts-head">
           <p className="contacts-kicker">{t({ ru: "Контакты", uz: "Kontaktlar", en: "Contacts" })}</p>
           <h2 id="contacts-title" className="contacts-title">
-            {lang === "uz" ? (
-              <>
-                Biz bilan <em>bogʻlaning</em>
-              </>
-            ) : lang === "en" ? (
-              <>
-                Get <em>in touch</em>
-              </>
-            ) : (
-              <>
-                Свяжитесь <em>с нами</em>
-              </>
-            )}
+            <RichText text={t({ ru: "Свяжитесь *с нами*", uz: "Biz bilan *bogʻlaning*", en: "Get *in touch*" })} />
           </h2>
         </div>
 

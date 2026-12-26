@@ -4587,6 +4587,825 @@
   },
   "ZARMED Pratiksha Hospitals group — многопрофильная клиника в Самарканде, основанная в 2021 году. Объединяет диагностику, амбулаторное и стационарное лечение, а также хирургические направления: кардиохирургию, нейрохирургию, ортопедию-травматологию, рентгенэндоваскулярную хирургию, эндоурологию. Развивает международное сотрудничество с индийской медицинской группой PRATIKSHA и медицинский туризм.": {
    "uz": "ZARMED Pratiksha Hospitals group — Samarqandda 2021-yilda tashkil etilgan koʻp tarmoqli klinika. Diagnostika, ambulator va statsionar davolash hamda jarrohlik yoʻnalishlarini birlashtiradi: kardiojarrohlik, neyrojarrohlik, ortopediya-travmatologiya, rentgenendovaskulyar jarrohlik, endourologiya. Hindistonning PRATIKSHA tibbiyot guruhi bilan xalqaro hamkorlik va tibbiy turizmni rivojlantiradi."
+  },
+  "Ташкент, проспект Амира Темура, 15": {
+   "uz": "Toshkent, Amir Temur shoh koʻchasi, 15"
+  },
+  "Многопрофильная частная клиника для зарубежных пациентов: диагностика, консультации специалистов и координаторы на английском языке.": {
+   "uz": "Chet ellik bemorlar uchun koʻp tarmoqli xususiy klinika: diagnostika, mutaxassislar maslahati va ingliz tilida soʻzlashuvchi koordinatorlar."
+  },
+  "Atlas Medical Center, фото 1": {
+   "uz": "Atlas Medical Center, 1-surat"
+  },
+  "Atlas Medical Center, фото 2": {
+   "uz": "Atlas Medical Center, 2-surat"
+  },
+  "Atlas Medical Center, фото 3": {
+   "uz": "Atlas Medical Center, 3-surat"
+  },
+  "Консультация кардиолога": {
+   "uz": "Kardiolog maslahati"
+  },
+  "Первичная консультация кардиолога и разбор предыдущих обследований.": {
+   "uz": "Kardiologning birinchi maslahati va avvalgi tekshiruvlar tahlili."
+  },
+  "ЭКГ": {
+   "uz": "EKG"
+  },
+  "Электрокардиограмма с письменным заключением.": {
+   "uz": "Yozma xulosali elektrokardiogramma."
+  },
+  "Эхокардиография": {
+   "uz": "Exokardiografiya"
+  },
+  "УЗИ сердца: оценка структуры и функции.": {
+   "uz": "Yurak UTT: tuzilishi va faoliyatini baholash."
+  },
+  "МРТ одной зоны с заключением рентгенолога.": {
+   "uz": "Bir sohaning MRTsi, rentgenolog xulosasi bilan."
+  },
+  "Однодневная программа обследования для зарубежных пациентов.": {
+   "uz": "Chet ellik bemorlar uchun bir kunlik tekshiruv dasturi."
+  },
+  "Консультация невролога": {
+   "uz": "Nevrolog maslahati"
+  },
+  "Оценка головной боли, головокружения и неврологических жалоб.": {
+   "uz": "Bosh ogʻrigʻi, bosh aylanishi va nevrologik shikoyatlarni baholash."
+  },
+  "Atlas Medical Center — основной": {
+   "uz": "Atlas Medical Center — asosiy"
+  },
+  "Atlas — Юнусабад": {
+   "uz": "Atlas — Yunusobod"
+  },
+  "Бухара, улица Ляби-Хауз, 3": {
+   "uz": "Buxoro, Labi Hovuz koʻchasi, 3"
+  },
+  "Офтальмологическая клиника в историческом центре Бухары: диагностика, катаракта и проверка зрения.": {
+   "uz": "Buxoroning tarixiy markazidagi oftalmologiya klinikasi: diagnostika, katarakta va koʻrishni tekshirish."
+  },
+  "Bukhara Vision Center, фото 1": {
+   "uz": "Bukhara Vision Center, 1-surat"
+  },
+  "Bukhara Vision Center, фото 2": {
+   "uz": "Bukhara Vision Center, 2-surat"
+  },
+  "Bukhara Vision Center, фото 3": {
+   "uz": "Bukhara Vision Center, 3-surat"
+  },
+  "Консультация офтальмолога": {
+   "uz": "Oftalmolog maslahati"
+  },
+  "Полный осмотр и план лечения.": {
+   "uz": "Toʻliq koʻrik va davolash rejasi."
+  },
+  "Диагностика катаракты": {
+   "uz": "Katarakta diagnostikasi"
+  },
+  "Оценка хрусталика и консультация по операции.": {
+   "uz": "Koʻz gavharini baholash va operatsiya boʻyicha maslahat."
+  },
+  "Check-up зрения": {
+   "uz": "Koʻrish check-upi"
+  },
+  "Проверка остроты зрения, давления и сетчатки.": {
+   "uz": "Koʻrish oʻtkirligi, koʻz bosimi va toʻr pardani tekshirish."
+  },
+  "Bukhara Vision Center — основной": {
+   "uz": "Bukhara Vision Center — asosiy"
+  },
+  "Ташкент, площадь Мустакиллик, 1": {
+   "uz": "Toshkent, Mustaqillik maydoni, 1"
+  },
+  "Диагностический центр: МРТ, КТ, УЗИ и лабораторные check-up, с направлением в клиники-партнеры.": {
+   "uz": "Diagnostika markazi: MRT, KT, UTT va laboratoriya check-upi, hamkor klinikalarga yoʻllanma bilan."
+  },
+  "Central Diagnostics, фото 1": {
+   "uz": "Central Diagnostics, 1-surat"
+  },
+  "Central Diagnostics, фото 2": {
+   "uz": "Central Diagnostics, 2-surat"
+  },
+  "Central Diagnostics, фото 3": {
+   "uz": "Central Diagnostics, 3-surat"
+  },
+  "МРТ с заключением на английском по запросу.": {
+   "uz": "MRT, soʻrov boʻyicha ingliz tilidagi xulosa bilan."
+  },
+  "КТ": {
+   "uz": "KT"
+  },
+  "Компьютерная томография одной зоны.": {
+   "uz": "Bir sohaning kompyuter tomografiyasi."
+  },
+  "Полный check-up": {
+   "uz": "Toʻliq check-up"
+  },
+  "Лаборатория, визуализация и врач-координатор.": {
+   "uz": "Laboratoriya, vizualizatsiya va koordinator shifokor."
+  },
+  "Консультация уролога": {
+   "uz": "Urolog maslahati"
+  },
+  "Прием после обследований или при мочевых жалобах.": {
+   "uz": "Tekshiruvlardan keyin yoki siydik chiqarish shikoyatlarida qabul."
+  },
+  "Central Diagnostics — основной": {
+   "uz": "Central Diagnostics — asosiy"
+  },
+  "GastroMed Самарканд": {
+   "uz": "GastroMed Samarqand"
+  },
+  "Самарканд, улица Регистан, 14": {
+   "uz": "Samarqand, Registon koʻchasi, 14"
+  },
+  "Клиника пищеварения: гастроскопия, УЗИ и диагностика печени для приезжающих пациентов.": {
+   "uz": "Hazm qilish klinikasi: kelgan bemorlar uchun gastroskopiya, UTT va jigar diagnostikasi."
+  },
+  "GastroMed Самарканд, фото 1": {
+   "uz": "GastroMed Samarqand, 1-surat"
+  },
+  "GastroMed Самарканд, фото 2": {
+   "uz": "GastroMed Samarqand, 2-surat"
+  },
+  "GastroMed Самарканд, фото 3": {
+   "uz": "GastroMed Samarqand, 3-surat"
+  },
+  "Консультация гастроэнтеролога": {
+   "uz": "Gastroenterolog maslahati"
+  },
+  "Прием при жалобах на желудок, печень или кишечник.": {
+   "uz": "Oshqozon, jigar yoki ichak shikoyatlarida qabul."
+  },
+  "УЗИ органов брюшной полости": {
+   "uz": "Qorin boʻshligʻi aʼzolari UTT"
+  },
+  "УЗИ живота с заключением в тот же день.": {
+   "uz": "Qorin UTT, xulosasi shu kunning oʻzida."
+  },
+  "Эндоскопия": {
+   "uz": "Endoskopiya"
+  },
+  "Гастроскопия по записи, с поддержкой переводчика.": {
+   "uz": "Oldindan yozilib gastroskopiya, tarjimon yordami bilan."
+  },
+  "GastroMed Самарканд — основной": {
+   "uz": "GastroMed Samarqand — asosiy"
+  },
+  "Онкологическая клиника Nur": {
+   "uz": "Nur onkologiya klinikasi"
+  },
+  "Ташкент, улица Фароби, 19": {
+   "uz": "Toshkent, Forobiy koʻchasi, 19"
+  },
+  "Онкодиагностика, координация биопсии и второе мнение для пациентов, которые приезжают в Ташкент.": {
+   "uz": "Toshkentga keladigan bemorlar uchun onkologik diagnostika, biopsiyani muvofiqlashtirish va ikkinchi fikr."
+  },
+  "Онкологическая клиника Nur, фото 1": {
+   "uz": "Nur onkologiya klinikasi, 1-surat"
+  },
+  "Онкологическая клиника Nur, фото 2": {
+   "uz": "Nur onkologiya klinikasi, 2-surat"
+  },
+  "Онкологическая клиника Nur, фото 3": {
+   "uz": "Nur onkologiya klinikasi, 3-surat"
+  },
+  "Консультация онколога": {
+   "uz": "Onkolog maslahati"
+  },
+  "Второе мнение с разбором имеющихся медицинских заключений.": {
+   "uz": "Mavjud tibbiy xulosalar tahlili bilan ikkinchi fikr."
+  },
+  "Онкоскрининг": {
+   "uz": "Onkologik skrining"
+  },
+  "Прицельная визуализация и лабораторный пакет.": {
+   "uz": "Maqsadli vizualizatsiya va laboratoriya paketi."
+  },
+  "Планирование онкохирургии": {
+   "uz": "Onkologik operatsiyani rejalashtirish"
+  },
+  "Мультидисциплинарное обсуждение возможной операции.": {
+   "uz": "Ehtimoliy operatsiyani multidistsiplinar muhokama qilish."
+  },
+  "Онкологическая клиника Nur — основной": {
+   "uz": "Nur onkologiya klinikasi — asosiy"
+  },
+  "Ташкент, улица Навои, 10": {
+   "uz": "Toshkent, Navoiy koʻchasi, 10"
+  },
+  "Частная стоматология: импланты, виниры и восстановление улыбки, с координацией для зарубежных пациентов.": {
+   "uz": "Xususiy stomatologiya: implantlar, vinirlar va tabassumni tiklash, chet ellik bemorlar uchun koordinatsiya bilan."
+  },
+  "Orient Dental Studio, фото 1": {
+   "uz": "Orient Dental Studio, 1-surat"
+  },
+  "Orient Dental Studio, фото 2": {
+   "uz": "Orient Dental Studio, 2-surat"
+  },
+  "Orient Dental Studio, фото 3": {
+   "uz": "Orient Dental Studio, 3-surat"
+  },
+  "Консультация стоматолога": {
+   "uz": "Stomatolog maslahati"
+  },
+  "Осмотр, фотофиксация и предварительный план лечения.": {
+   "uz": "Koʻrik, suratga olish va dastlabki davolash rejasi."
+  },
+  "Планирование имплантации": {
+   "uz": "Implantatsiyani rejalashtirish"
+  },
+  "Разбор КЛКТ и этапность имплантации для приезжающих пациентов.": {
+   "uz": "Kelgan bemorlar uchun KNKT tahlili va implantatsiya bosqichlari."
+  },
+  "Консультация по винирам и дизайну улыбки.": {
+   "uz": "Vinirlar va tabassum dizayni boʻyicha maslahat."
+  },
+  "Orient Dental Studio — основной": {
+   "uz": "Orient Dental Studio — asosiy"
+  },
+  "Ташкент, Ботаническая улица, 5": {
+   "uz": "Toshkent, Botanika koʻchasi, 5"
+  },
+  "Центр реабилитации после ортопедических операций, травм и неврологических событий.": {
+   "uz": "Ortopedik operatsiyalar, jarohatlar va nevrologik holatlardan keyingi reabilitatsiya markazi."
+  },
+  "Regenera Rehab, фото 1": {
+   "uz": "Regenera Rehab, 1-surat"
+  },
+  "Regenera Rehab, фото 2": {
+   "uz": "Regenera Rehab, 2-surat"
+  },
+  "Regenera Rehab, фото 3": {
+   "uz": "Regenera Rehab, 3-surat"
+  },
+  "Программа реабилитации": {
+   "uz": "Reabilitatsiya dasturi"
+  },
+  "Индивидуальный план ЛФК на 5–10 дней.": {
+   "uz": "5–10 kunlik individual davolovchi jismoniy tarbiya rejasi."
+  },
+  "Оценка после инсульта": {
+   "uz": "Insultdan keyingi baholash"
+  },
+  "Совместный прием невролога и реабилитолога.": {
+   "uz": "Nevrolog va reabilitologning birgalikdagi qabuli."
+  },
+  "Консультация после травмы": {
+   "uz": "Jarohatdan keyingi maslahat"
+  },
+  "Оценка движения и план восстановления.": {
+   "uz": "Harakatni baholash va tiklanish rejasi."
+  },
+  "Regenera Rehab — основной": {
+   "uz": "Regenera Rehab — asosiy"
+  },
+  "Самаркандская ортопедическая клиника": {
+   "uz": "Samarqand ortopediya klinikasi"
+  },
+  "Самарканд, Университетский бульвар, 8": {
+   "uz": "Samarqand, Universitet xiyoboni, 8"
+  },
+  "Лечение суставов, позвоночника и спортивных травм: плановые операции и ранняя реабилитация в Самарканде.": {
+   "uz": "Boʻgʻimlar, umurtqa va sport jarohatlarini davolash: Samarqandda rejali operatsiyalar va erta reabilitatsiya."
+  },
+  "Самаркандская ортопедическая клиника, фото 1": {
+   "uz": "Samarqand ortopediya klinikasi, 1-surat"
+  },
+  "Самаркандская ортопедическая клиника, фото 2": {
+   "uz": "Samarqand ortopediya klinikasi, 2-surat"
+  },
+  "Самаркандская ортопедическая клиника, фото 3": {
+   "uz": "Samarqand ortopediya klinikasi, 3-surat"
+  },
+  "Консультация ортопеда": {
+   "uz": "Ortoped maslahati"
+  },
+  "Очный разбор жалоб по суставам или позвоночнику, включая снимки.": {
+   "uz": "Boʻgʻim yoki umurtqa shikoyatlarini suratlar bilan birga yuzma-yuz koʻrib chiqish."
+  },
+  "Диагностика колена": {
+   "uz": "Tizza diagnostikasi"
+  },
+  "Осмотр и план МРТ или УЗИ при необходимости.": {
+   "uz": "Koʻrik va zarur boʻlsa MRT yoki UTT rejasi."
+  },
+  "Плановая операция на суставе": {
+   "uz": "Boʻgʻimda rejali operatsiya"
+  },
+  "Предоперационная оценка и планирование операции для зарубежных пациентов.": {
+   "uz": "Chet ellik bemorlar uchun operatsiya oldi baholash va operatsiyani rejalashtirish."
+  },
+  "Реабилитация после операции": {
+   "uz": "Operatsiyadan keyingi reabilitatsiya"
+  },
+  "Программа ЛФК и физиотерапии после ортопедической операции.": {
+   "uz": "Ortopedik operatsiyadan keyingi davolovchi jismoniy tarbiya va fizioterapiya dasturi."
+  },
+  "Самаркандская ортопедическая клиника — основной": {
+   "uz": "Samarqand ortopediya klinikasi — asosiy"
+  },
+  "Институт сердца Silk Road": {
+   "uz": "Silk Road yurak instituti"
+  },
+  "Ташкент, улица Шота Руставели, 42": {
+   "uz": "Toshkent, Shota Rustaveli koʻchasi, 42"
+  },
+  "Кардиологическая клиника: диагностика сердца, check-up и второе мнение для зарубежных пациентов.": {
+   "uz": "Kardiologiya klinikasi: chet ellik bemorlar uchun yurak diagnostikasi, check-up va ikkinchi fikr."
+  },
+  "Институт сердца Silk Road, фото 1": {
+   "uz": "Silk Road yurak instituti, 1-surat"
+  },
+  "Институт сердца Silk Road, фото 2": {
+   "uz": "Silk Road yurak instituti, 2-surat"
+  },
+  "Институт сердца Silk Road, фото 3": {
+   "uz": "Silk Road yurak instituti, 3-surat"
+  },
+  "Check-up сердца": {
+   "uz": "Yurak check-upi"
+  },
+  "Прием кардиолога, ЭКГ, эхокардиография и базовая лаборатория.": {
+   "uz": "Kardiolog qabuli, EKG, exokardiografiya va asosiy laboratoriya tahlillari."
+  },
+  "Диагностика сердца": {
+   "uz": "Yurak diagnostikasi"
+  },
+  "Расширенное обследование сердца с письменным планом.": {
+   "uz": "Yozma reja bilan yurakni kengaytirilgan tekshirish."
+  },
+  "КТ сердца": {
+   "uz": "Yurak KT"
+  },
+  "КТ-оценка коронарных артерий по показаниям.": {
+   "uz": "Koʻrsatma boʻyicha koronar arteriyalarni KT orqali baholash."
+  },
+  "Институт сердца Silk Road — основной": {
+   "uz": "Silk Road yurak instituti — asosiy"
+  },
+  "Семейная клиника Ташкента": {
+   "uz": "Toshkent oilaviy klinikasi"
+  },
+  "Ташкент, улица Юсуфа Хос Ходжиба, 27": {
+   "uz": "Toshkent, Yusuf Xos Hojib koʻchasi, 27"
+  },
+  "Семейная частная клиника для женщин и детей: педиатрия, гинекология и стоматология в одном месте.": {
+   "uz": "Ayollar va bolalar uchun xususiy oilaviy klinika: pediatriya, ginekologiya va stomatologiya bir joyda."
+  },
+  "Семейная клиника Ташкента, фото 1": {
+   "uz": "Toshkent oilaviy klinikasi, 1-surat"
+  },
+  "Семейная клиника Ташкента, фото 2": {
+   "uz": "Toshkent oilaviy klinikasi, 2-surat"
+  },
+  "Семейная клиника Ташкента, фото 3": {
+   "uz": "Toshkent oilaviy klinikasi, 3-surat"
+  },
+  "Консультация педиатра": {
+   "uz": "Pediatr maslahati"
+  },
+  "Прием для малышей, детей и подростков.": {
+   "uz": "Chaqaloqlar, bolalar va oʻsmirlar qabuli."
+  },
+  "Консультация гинеколога": {
+   "uz": "Ginekolog maslahati"
+  },
+  "Прием по женскому здоровью с письменными рекомендациями.": {
+   "uz": "Ayollar salomatligi boʻyicha qabul, yozma tavsiyalar bilan."
+  },
+  "Семейный стоматологический осмотр": {
+   "uz": "Oilaviy stomatologik koʻrik"
+  },
+  "Осмотр и план гигиены для взрослых или детей.": {
+   "uz": "Kattalar yoki bolalar uchun koʻrik va gigiyena rejasi."
+  },
+  "Семейная клиника Ташкента — основной": {
+   "uz": "Toshkent oilaviy klinikasi — asosiy"
+  },
+  "Atlas Medical Center много лет принимает пациентов в Ташкенте: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "Atlas Medical Center Toshkentda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "Прозрачная и понятная частная помощь для местных и зарубежных пациентов в Ташкенте.": {
+   "uz": "Toshkentda mahalliy va chet ellik bemorlar uchun shaffof va tushunarli xususiy tibbiy yordam."
+  },
+  "• Быстрый ответ координатора (~12 ч)\n• Направления: кардиология, неврология, ортопедия\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~12 soat)\n• Yoʻnalishlar: kardiologiya, nevrologiya, ortopediya\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте Atlas Medical Center за согласованные маршруты по направлениям кардиология, неврология, ортопедия, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "Atlas Medical Center klinikasini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: kardiologiya, nevrologiya, ortopediya. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• Консультация кардиолога — от $60\n• ЭКГ — от $25\n• Эхокардиография — от $80\n• МРТ — от $180": {
+   "uz": "• Kardiolog maslahati — $60 dan\n• EKG — $25 dan\n• Exokardiografiya — $80 dan\n• MRT — $180 dan"
+  },
+  "Расширение дневной диагностики, телеконсультации после визита и рост англоязычного медперсонала.": {
+   "uz": "Kunduzgi diagnostikani kengaytirish, tashrifdan keyingi telekonsultatsiyalar va ingliz tilida soʻzlashuvchi tibbiyot xodimlarini koʻpaytirish."
+  },
+  "Подсказки по трансферу из аэропорта, отелям рядом с клиникой и координация на английском.": {
+   "uz": "Aeroportdan transfer va klinika yaqinidagi mehmonxonalar boʻyicha maslahatlar, ingliz tilida koordinatsiya."
+  },
+  "д-р Алишер Рахимов": {
+   "uz": "Dr. Alisher Rahimov"
+  },
+  "Кардиолог в Atlas Medical Center. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Atlas Medical Center klinikasidagi kardiolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "д-р Дилноза Юсупова": {
+   "uz": "Dr. Dilnoza Yusupova"
+  },
+  "Невролог в Atlas Medical Center. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Atlas Medical Center klinikasidagi nevrolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "д-р Баходир Саидов": {
+   "uz": "Dr. Bahodir Saidov"
+  },
+  "Ортопед-хирург": {
+   "uz": "Ortoped-jarroh"
+  },
+  "Ортопед-хирург в Atlas Medical Center. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Atlas Medical Center klinikasidagi ortoped-jarroh. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "д-р Елена Петрова": {
+   "uz": "Dr. Yelena Petrova"
+  },
+  "Рентгенолог": {
+   "uz": "Rentgenolog"
+  },
+  "Рентгенолог в Atlas Medical Center. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Atlas Medical Center klinikasidagi rentgenolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Цифровой ЭКГ-комплекс": {
+   "uz": "Raqamli EKG majmuasi"
+  },
+  "12-канальная ЭКГ с возможностью нагрузочных проб.": {
+   "uz": "Yuklama sinovlarini oʻtkazish imkoniyatiga ega 12 kanalli EKG."
+  },
+  "УЗИ сердца": {
+   "uz": "Yurak UTT"
+  },
+  "Аппарат эхокардиографии.": {
+   "uz": "Exokardiografiya apparati."
+  },
+  "Низкодозный рентген для ортопедии.": {
+   "uz": "Ortopediya uchun past dozali rentgen."
+  },
+  "МРТ 1.5 Тесла": {
+   "uz": "MRT 1.5 Tesla"
+  },
+  "Высокопольный МР-томограф.": {
+   "uz": "Yuqori maydonli MR-tomograf."
+  },
+  "КТ 64 среза": {
+   "uz": "64 kesimli KT"
+  },
+  "Быстрый КТ для груди, живота и сосудов.": {
+   "uz": "Koʻkrak, qorin va tomirlar uchun tezkor KT."
+  },
+  "Лицензия на медицинскую деятельность": {
+   "uz": "Tibbiy faoliyat litsenziyasi"
+  },
+  "Минздрав Республики Узбекистан": {
+   "uz": "Oʻzbekiston Respublikasi Sogʻliqni saqlash vazirligi"
+  },
+  "Сертификат системы качества": {
+   "uz": "Sifat tizimi sertifikati"
+  },
+  "Независимый орган по сертификации": {
+   "uz": "Mustaqil sertifikatlash organi"
+  },
+  "Atlas Medical Center, филиал, фото 1": {
+   "uz": "Atlas Medical Center, filial, 1-surat"
+  },
+  "Atlas Medical Center, филиал, фото 2": {
+   "uz": "Atlas Medical Center, filial, 2-surat"
+  },
+  "Atlas Medical Center, филиал, фото 3": {
+   "uz": "Atlas Medical Center, filial, 3-surat"
+  },
+  "Ташкент, Юнусабад, улица Минор, 8": {
+   "uz": "Toshkent, Yunusobod, Minor koʻchasi, 8"
+  },
+  "Амбулаторная диагностика и кардиологический приём в Юнусабаде.": {
+   "uz": "Yunusobodda ambulator diagnostika va kardiologiya qabuli."
+  },
+  "Филиал Юнусабад, фасад": {
+   "uz": "Yunusobod filiali, old koʻrinishi"
+  },
+  "Bukhara Vision Center много лет принимает пациентов в Бухаре: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "Bukhara Vision Center Buxoroda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "Прозрачная и понятная частная помощь для местных и зарубежных пациентов в Бухаре.": {
+   "uz": "Buxoroda mahalliy va chet ellik bemorlar uchun shaffof va tushunarli xususiy tibbiy yordam."
+  },
+  "• Быстрый ответ координатора (~24 ч)\n• Направления: офтальмология, диагностика\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~24 soat)\n• Yoʻnalishlar: oftalmologiya, diagnostika\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте Bukhara Vision Center за согласованные маршруты по направлениям офтальмология, диагностика, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "Bukhara Vision Center klinikasini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: oftalmologiya, diagnostika. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• Консультация офтальмолога — от $45\n• Диагностика катаракты — от $90\n• Check-up зрения — от $75": {
+   "uz": "• Oftalmolog maslahati — $45 dan\n• Katarakta diagnostikasi — $90 dan\n• Koʻrish check-upi — $75 dan"
+  },
+  "д-р Нилуфар Каримова": {
+   "uz": "Dr. Nilufar Karimova"
+  },
+  "Офтальмолог в Bukhara Vision Center. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Bukhara Vision Center klinikasidagi oftalmolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Рентгенолог в Bukhara Vision Center. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Bukhara Vision Center klinikasidagi rentgenolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "ОКТ глаза": {
+   "uz": "Koʻz OKTsi"
+  },
+  "Визуализация сетчатки и зрительного нерва.": {
+   "uz": "Toʻr parda va koʻruv nervini vizualizatsiya qilish."
+  },
+  "Bukhara Vision Center, филиал, фото 1": {
+   "uz": "Bukhara Vision Center, filial, 1-surat"
+  },
+  "Bukhara Vision Center, филиал, фото 2": {
+   "uz": "Bukhara Vision Center, filial, 2-surat"
+  },
+  "Bukhara Vision Center, филиал, фото 3": {
+   "uz": "Bukhara Vision Center, filial, 3-surat"
+  },
+  "Central Diagnostics много лет принимает пациентов в Ташкенте: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "Central Diagnostics Toshkentda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "• Быстрый ответ координатора (~24 ч)\n• Направления: диагностика, кардиология, неврология\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~24 soat)\n• Yoʻnalishlar: diagnostika, kardiologiya, nevrologiya\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте Central Diagnostics за согласованные маршруты по направлениям диагностика, кардиология, неврология, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "Central Diagnostics klinikasini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: diagnostika, kardiologiya, nevrologiya. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• МРТ — от $170\n• КТ — от $120\n• Полный check-up — от $280\n• Консультация уролога — от $45": {
+   "uz": "• MRT — $170 dan\n• KT — $120 dan\n• Toʻliq check-up — $280 dan\n• Urolog maslahati — $45 dan"
+  },
+  "Рентгенолог в Central Diagnostics. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Central Diagnostics klinikasidagi rentgenolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Кардиолог в Central Diagnostics. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Central Diagnostics klinikasidagi kardiolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Невролог в Central Diagnostics. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Central Diagnostics klinikasidagi nevrolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "д-р Жасур Эргашев": {
+   "uz": "Dr. Jasur Ergashev"
+  },
+  "Уролог в Central Diagnostics. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Central Diagnostics klinikasidagi urolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Central Diagnostics, филиал, фото 1": {
+   "uz": "Central Diagnostics, filial, 1-surat"
+  },
+  "Central Diagnostics, филиал, фото 2": {
+   "uz": "Central Diagnostics, filial, 2-surat"
+  },
+  "Central Diagnostics, филиал, фото 3": {
+   "uz": "Central Diagnostics, filial, 3-surat"
+  },
+  "GastroMed Самарканд много лет принимает пациентов в Самарканде: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "GastroMed Samarqand Samarqandda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "Прозрачная и понятная частная помощь для местных и зарубежных пациентов в Самарканде.": {
+   "uz": "Samarqandda mahalliy va chet ellik bemorlar uchun shaffof va tushunarli xususiy tibbiy yordam."
+  },
+  "• Быстрый ответ координатора (~24 ч)\n• Направления: гастроэнтерология, диагностика\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~24 soat)\n• Yoʻnalishlar: gastroenterologiya, diagnostika\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте GastroMed Самарканд за согласованные маршруты по направлениям гастроэнтерология, диагностика, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "GastroMed Samarqand klinikasini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: gastroenterologiya, diagnostika. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• Консультация гастроэнтеролога — от $50\n• УЗИ органов брюшной полости — от $35\n• Эндоскопия": {
+   "uz": "• Gastroenterolog maslahati — $50 dan\n• Qorin boʻshligʻi aʼzolari UTT — $35 dan\n• Endoskopiya"
+  },
+  "д-р Рустам Хасанов": {
+   "uz": "Dr. Rustam Hasanov"
+  },
+  "Гастроэнтеролог в GastroMed Самарканд. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "GastroMed Samarqand klinikasidagi gastroenterolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Рентгенолог в GastroMed Самарканд. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "GastroMed Samarqand klinikasidagi rentgenolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Видеоэндоскоп": {
+   "uz": "Videoendoskop"
+  },
+  "HD-гастроскопия и колоноскопия.": {
+   "uz": "HD gastroskopiya va kolonoskopiya."
+  },
+  "GastroMed Самарканд, филиал, фото 1": {
+   "uz": "GastroMed Samarqand, filial, 1-surat"
+  },
+  "GastroMed Самарканд, филиал, фото 2": {
+   "uz": "GastroMed Samarqand, filial, 2-surat"
+  },
+  "GastroMed Самарканд, филиал, фото 3": {
+   "uz": "GastroMed Samarqand, filial, 3-surat"
+  },
+  "Онкологическая клиника Nur много лет принимает пациентов в Ташкенте: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "Nur onkologiya klinikasi Toshkentda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "• Быстрый ответ координатора (~24 ч)\n• Направления: онкология, диагностика, хирургия\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~24 soat)\n• Yoʻnalishlar: onkologiya, diagnostika, jarrohlik\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте Онкологическая клиника Nur за согласованные маршруты по направлениям онкология, диагностика, хирургия, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "Nur onkologiya klinikasini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: onkologiya, diagnostika, jarrohlik. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• Консультация онколога — от $90\n• Онкоскрининг\n• Планирование онкохирургии": {
+   "uz": "• Onkolog maslahati — $90 dan\n• Onkologik skrining\n• Onkologik operatsiyani rejalashtirish"
+  },
+  "д-р Азиза Мирзаева": {
+   "uz": "Dr. Aziza Mirzayeva"
+  },
+  "Онколог в Онкологическая клиника Nur. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Nur onkologiya klinikasidagi onkolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Рентгенолог в Онкологическая клиника Nur. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Nur onkologiya klinikasidagi rentgenolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "д-р Фаррух Назаров": {
+   "uz": "Dr. Farrux Nazarov"
+  },
+  "Хирург в Онкологическая клиника Nur. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Nur onkologiya klinikasidagi jarroh. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Онкологическая клиника Nur, филиал, фото 1": {
+   "uz": "Nur onkologiya klinikasi, filial, 1-surat"
+  },
+  "Онкологическая клиника Nur, филиал, фото 2": {
+   "uz": "Nur onkologiya klinikasi, filial, 2-surat"
+  },
+  "Онкологическая клиника Nur, филиал, фото 3": {
+   "uz": "Nur onkologiya klinikasi, filial, 3-surat"
+  },
+  "Orient Dental Studio много лет принимает пациентов в Ташкенте: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "Orient Dental Studio Toshkentda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "• Быстрый ответ координатора (~24 ч)\n• Направления: стоматология\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~24 soat)\n• Yoʻnalishlar: stomatologiya\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте Orient Dental Studio за согласованные маршруты по направлениям стоматология, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "Orient Dental Studio klinikasini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: stomatologiya. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• Консультация стоматолога — от $30\n• Планирование имплантации\n• Эстетическая стоматология — от $80": {
+   "uz": "• Stomatolog maslahati — $30 dan\n• Implantatsiyani rejalashtirish\n• Estetik stomatologiya — $80 dan"
+  },
+  "д-р Тимур Исмаилов": {
+   "uz": "Dr. Timur Ismailov"
+  },
+  "Стоматолог-хирург": {
+   "uz": "Stomatolog-jarroh"
+  },
+  "Стоматолог-хирург в Orient Dental Studio. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Orient Dental Studio klinikasidagi stomatolog-jarroh. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Дентальный КТ": {
+   "uz": "Dental KT"
+  },
+  "3D-снимки для имплантации и хирургии.": {
+   "uz": "Implantatsiya va jarrohlik uchun 3D suratlar."
+  },
+  "Orient Dental Studio, филиал, фото 1": {
+   "uz": "Orient Dental Studio, filial, 1-surat"
+  },
+  "Orient Dental Studio, филиал, фото 2": {
+   "uz": "Orient Dental Studio, filial, 2-surat"
+  },
+  "Orient Dental Studio, филиал, фото 3": {
+   "uz": "Orient Dental Studio, filial, 3-surat"
+  },
+  "Regenera Rehab много лет принимает пациентов в Ташкенте: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "Regenera Rehab Toshkentda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "• Быстрый ответ координатора (~24 ч)\n• Направления: реабилитация, неврология, ортопедия\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~24 soat)\n• Yoʻnalishlar: reabilitatsiya, nevrologiya, ortopediya\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте Regenera Rehab за согласованные маршруты по направлениям реабилитация, неврология, ортопедия, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "Regenera Rehab klinikasini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: reabilitatsiya, nevrologiya, ortopediya. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• Программа реабилитации — от $55\n• Оценка после инсульта — от $70\n• Консультация после травмы — от $45": {
+   "uz": "• Reabilitatsiya dasturi — $55 dan\n• Insultdan keyingi baholash — $70 dan\n• Jarohatdan keyingi maslahat — $45 dan"
+  },
+  "д-р Камила Турсунова": {
+   "uz": "Dr. Kamila Tursunova"
+  },
+  "Врач ЛФК": {
+   "uz": "Davolovchi jismoniy tarbiya shifokori"
+  },
+  "Врач ЛФК в Regenera Rehab. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Regenera Rehab klinikasidagi davolovchi jismoniy tarbiya shifokori. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Невролог в Regenera Rehab. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Regenera Rehab klinikasidagi nevrolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Ортопед-хирург в Regenera Rehab. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Regenera Rehab klinikasidagi ortoped-jarroh. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Regenera Rehab, филиал, фото 1": {
+   "uz": "Regenera Rehab, filial, 1-surat"
+  },
+  "Regenera Rehab, филиал, фото 2": {
+   "uz": "Regenera Rehab, filial, 2-surat"
+  },
+  "Regenera Rehab, филиал, фото 3": {
+   "uz": "Regenera Rehab, filial, 3-surat"
+  },
+  "Самаркандская ортопедическая клиника много лет принимает пациентов в Самарканде: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "Samarqand ortopediya klinikasi Samarqandda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "• Быстрый ответ координатора (~24 ч)\n• Направления: ортопедия, хирургия, реабилитация\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~24 soat)\n• Yoʻnalishlar: ortopediya, jarrohlik, reabilitatsiya\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте Самаркандская ортопедическая клиника за согласованные маршруты по направлениям ортопедия, хирургия, реабилитация, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "Samarqand ortopediya klinikasini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: ortopediya, jarrohlik, reabilitatsiya. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• Консультация ортопеда — от $50\n• Диагностика колена — от $70\n• Плановая операция на суставе\n• Реабилитация после операции — от $40": {
+   "uz": "• Ortoped maslahati — $50 dan\n• Tizza diagnostikasi — $70 dan\n• Boʻgʻimda rejali operatsiya\n• Operatsiyadan keyingi reabilitatsiya — $40 dan"
+  },
+  "Ортопед-хирург в Самаркандская ортопедическая клиника. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Samarqand ortopediya klinikasidagi ortoped-jarroh. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Хирург в Самаркандская ортопедическая клиника. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Samarqand ortopediya klinikasidagi jarroh. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Врач ЛФК в Самаркандская ортопедическая клиника. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Samarqand ortopediya klinikasidagi davolovchi jismoniy tarbiya shifokori. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Самаркандская ортопедическая клиника, филиал, фото 1": {
+   "uz": "Samarqand ortopediya klinikasi, filial, 1-surat"
+  },
+  "Самаркандская ортопедическая клиника, филиал, фото 2": {
+   "uz": "Samarqand ortopediya klinikasi, filial, 2-surat"
+  },
+  "Самаркандская ортопедическая клиника, филиал, фото 3": {
+   "uz": "Samarqand ortopediya klinikasi, filial, 3-surat"
+  },
+  "Институт сердца Silk Road много лет принимает пациентов в Ташкенте: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "Silk Road yurak instituti Toshkentda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "• Быстрый ответ координатора (~24 ч)\n• Направления: кардиология, диагностика\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~24 soat)\n• Yoʻnalishlar: kardiologiya, diagnostika\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте Институт сердца Silk Road за согласованные маршруты по направлениям кардиология, диагностика, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "Silk Road yurak institutini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: kardiologiya, diagnostika. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• Check-up сердца — от $210\n• Диагностика сердца — от $150\n• КТ сердца": {
+   "uz": "• Yurak check-upi — $210 dan\n• Yurak diagnostikasi — $150 dan\n• Yurak KT"
+  },
+  "Кардиолог в Институт сердца Silk Road. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Silk Road yurak institutidagi kardiolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Рентгенолог в Институт сердца Silk Road. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Silk Road yurak institutidagi rentgenolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Институт сердца Silk Road, филиал, фото 1": {
+   "uz": "Silk Road yurak instituti, filial, 1-surat"
+  },
+  "Институт сердца Silk Road, филиал, фото 2": {
+   "uz": "Silk Road yurak instituti, filial, 2-surat"
+  },
+  "Институт сердца Silk Road, филиал, фото 3": {
+   "uz": "Silk Road yurak instituti, filial, 3-surat"
+  },
+  "Семейная клиника Ташкента много лет принимает пациентов в Ташкенте: от профильного приёма до клиники с диагностикой и амбулаторной помощью.": {
+   "uz": "Toshkent oilaviy klinikasi Toshkentda koʻp yillardan beri bemorlarni qabul qiladi: ixtisoslashgan qabuldan diagnostika va ambulator yordamga ega klinikagacha oʻsgan."
+  },
+  "• Быстрый ответ координатора (~24 ч)\n• Направления: педиатрия, гинекология, стоматология\n• Заключения на английском по запросу\n• Понятные цены до приезда": {
+   "uz": "• Koordinatorning tezkor javobi (~24 soat)\n• Yoʻnalishlar: pediatriya, ginekologiya, stomatologiya\n• Soʻrov boʻyicha ingliz tilidagi xulosalar\n• Kelishdan oldin tushunarli narxlar"
+  },
+  "Выбирайте Семейная клиника Ташкента за согласованные маршруты по направлениям педиатрия, гинекология, стоматология, понятные сроки и поддержку приезжающих пациентов.": {
+   "uz": "Toshkent oilaviy klinikasini quyidagi yoʻnalishlar boʻyicha kelishilgan yoʻnaltirish uchun tanlang: pediatriya, ginekologiya, stomatologiya. Shuningdek, tushunarli muddatlar va kelgan bemorlarga yordam."
+  },
+  "• Консультация педиатра — от $40\n• Консультация гинеколога — от $50\n• Семейный стоматологический осмотр — от $35": {
+   "uz": "• Pediatr maslahati — $40 dan\n• Ginekolog maslahati — $50 dan\n• Oilaviy stomatologik koʻrik — $35 dan"
+  },
+  "д-р Севара Абдуллаева": {
+   "uz": "Dr. Sevara Abdullayeva"
+  },
+  "Педиатр в Семейная клиника Ташкента. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Toshkent oilaviy klinikasidagi pediatr. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "д-р Мадина Холматова": {
+   "uz": "Dr. Madina Xolmatova"
+  },
+  "Гинеколог в Семейная клиника Ташкента. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Toshkent oilaviy klinikasidagi ginekolog. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Стоматолог-хирург в Семейная клиника Ташкента. Понятные объяснения для зарубежных пациентов.": {
+   "uz": "Toshkent oilaviy klinikasidagi stomatolog-jarroh. Chet ellik bemorlarga tushunarli tushuntiradi."
+  },
+  "Семейная клиника Ташкента, филиал, фото 1": {
+   "uz": "Toshkent oilaviy klinikasi, filial, 1-surat"
+  },
+  "Семейная клиника Ташкента, филиал, фото 2": {
+   "uz": "Toshkent oilaviy klinikasi, filial, 2-surat"
+  },
+  "Семейная клиника Ташкента, филиал, фото 3": {
+   "uz": "Toshkent oilaviy klinikasi, filial, 3-surat"
   }
  }
 }

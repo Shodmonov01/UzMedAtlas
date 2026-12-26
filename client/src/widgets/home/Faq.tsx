@@ -2,7 +2,7 @@ import { useId, useState, type MouseEvent } from "react";
 import { Plus } from "@phosphor-icons/react";
 import { glideTo } from "@/shared/lib/gsap";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
-import { useLang, type Text } from "@/shared/i18n/lang";
+import { RichText, useLang, type Text } from "@/shared/i18n/lang";
 
 /** The questions a patient asks before choosing a clinic. Every answer describes what the site itself does; the visa
  *  answer points to the official portal instead of quoting rules that change. */
@@ -84,7 +84,7 @@ const QUESTIONS: { q: Text; a: Text }[] = [
 /** Questions and answers, before the team and the contacts: the heading and a way to ask on the left (it stays in view on wide
  *  screens), the questions as white cards on the right. A card opens to its answer; the first one starts open. */
 export function Faq() {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const [open, setOpen] = useState<number | null>(0);
   const base = useId();
 
@@ -98,19 +98,7 @@ export function Faq() {
         <div className="faq-head">
           <p className="faq-kicker">{t({ ru: "Вопросы и ответы", uz: "Savol-javob", en: "FAQ" })}</p>
           <h2 id="faq-title" className="faq-title">
-            {lang === "uz" ? (
-              <>
-                Koʻp beriladigan <em>savollar</em>
-              </>
-            ) : lang === "en" ? (
-              <>
-                Questions <em>patients ask</em>
-              </>
-            ) : (
-              <>
-                Частые <em>вопросы</em>
-              </>
-            )}
+            <RichText text={t({ ru: "Частые *вопросы*", uz: "Koʻp beriladigan *savollar*", en: "Questions *patients ask*" })} />
           </h2>
           <p className="faq-lead">
             {t({

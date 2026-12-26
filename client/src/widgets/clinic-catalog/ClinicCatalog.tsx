@@ -14,7 +14,7 @@ import { FitImage } from "@/shared/ui/FitImage";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { CITY_OPTIONS, cityName } from "@/shared/lib/cities";
 import { COMPANY_LANGUAGES_MORE, companyLanguages, isTourismCompany } from "@/shared/lib/tourism";
-import { clinicName, countWord, localText, useLang, type Lang, type Text } from "@/shared/i18n/lang";
+import { RichText, clinicName, countWord, localText, useLang, textIn, type Text, type SiteLang } from "@/shared/i18n/lang";
 
 export type CatalogSearch = {
   q?: string;
@@ -55,7 +55,7 @@ const RESPONSE_OPTIONS: { value: string; label: Text }[] = [
 ];
 
 /** A list of options with its labels in the current language, ready for a SelectField. */
-const inLang = (lang: Lang, options: { value: string; label: Text }[]) => options.map((o) => ({ value: o.value, label: o.label[lang] }));
+const inLang = (lang: SiteLang, options: { value: string; label: Text }[]) => options.map((o) => ({ value: o.value, label: textIn(lang, o.label) }));
 
 /** The spoken languages a clinic can be filtered by; their names come from languageName in the site language. */
 const LANG_CODES = ["ru", "en", "uz", "tr", "ar", "kz"];
@@ -228,19 +228,7 @@ export function ClinicCatalog({ search, onPatchSearch, onClearSearch }: Props) {
       <div className="wrap">
         <div className="catalog-head">
           <h2 id="catalog-title" className="section-title">
-            {lang === "uz" ? (
-              <>
-                <em>Klinikani</em> tanlang
-              </>
-            ) : lang === "en" ? (
-              <>
-                Choose a <em>clinic</em>
-              </>
-            ) : (
-              <>
-                Выберите <em>клинику</em>
-              </>
-            )}
+            <RichText text={t({ ru: "Выберите *клинику*", uz: "*Klinikani* tanlang", en: "Choose a *clinic*" })} />
           </h2>
           {/* The count sits beside the heading, out of the search bar. */}
           <div className="catalog-head-side">
@@ -326,7 +314,7 @@ export function ClinicCatalog({ search, onPatchSearch, onClearSearch }: Props) {
             {search.city ? <span className="chip">{cityName(lang, search.city) || CITY_LABELS[search.city] || search.city}</span> : null}
             {search.specialty ? <span className="chip">{specialtyName(search.specialty)}</span> : null}
             {search.lang ? <span className="chip">{search.lang.toUpperCase()}</span> : null}
-            {search.service ? <span className="chip">{SERVICE_OPTIONS.find((s) => s.value === search.service)?.label[lang] || search.service}</span> : null}
+            {search.service ? <span className="chip">{inLang(lang, SERVICE_OPTIONS).find((s) => s.value === search.service)?.label || search.service}</span> : null}
             {search.priceMin || search.priceMax ? (
               <span className="chip">
                 ${search.priceMin || "0"}-{search.priceMax || "∞"}

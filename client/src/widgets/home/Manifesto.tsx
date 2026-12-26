@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { animate, m, useInView, useScroll, useTransform, type MotionValue } from "motion/react";
-import { useLang, type Lang, type Text } from "@/shared/i18n/lang";
+import { useLang, type SiteLang, type Text } from "@/shared/i18n/lang";
 
 const STATS: { prefix?: Text; value: number; unit: Text; label: Text }[] = [
   {
@@ -32,7 +32,7 @@ const accent = (text: string, after?: string): Token[] => {
 };
 
 /** The statement in each language, word by word; its last words (KEEP) stay on one line. */
-const STATEMENT: Record<Lang, { lead: Token[]; keep: Token[] }> = {
+const STATEMENT: Record<SiteLang, { lead: Token[]; keep: Token[] }> = {
   en: {
     lead: [
       ...plain("Uzbekistan is becoming a country people travel to"),
@@ -65,6 +65,50 @@ const STATEMENT: Record<Lang, { lead: Token[]; keep: Token[] }> = {
       ...plain("va sizning tilingizda gaplashadigan"),
     ],
     keep: plain("koordinatorlarni toʻpladik."),
+  },
+  kk: {
+    lead: [
+      ...plain("Өзбекстан"),
+      ...accent("емделуге"),
+      ...plain("баратын елге айналып келеді. Біз"),
+      ...accent("тексерілген клиникаларды", ","),
+      ...accent("әділ бағаларды"),
+      ...plain("және сіздің тіліңізде сөйлейтін координаторларды"),
+    ],
+    keep: plain("бір жерге жинадық."),
+  },
+  zh: {
+    lead: [
+      ...plain("乌兹别克斯坦 正成为 人们前往"),
+      ...accent("就医", "的国家。"),
+      ...plain("我们汇集了"),
+      ...accent("经审核的诊所", "、"),
+      ...accent("透明的价格", "，"),
+      ...plain("以及会说"),
+    ],
+    keep: plain("您的语言的协调员。"),
+  },
+  de: {
+    lead: [
+      ...plain("Usbekistan wird zu einem Land, in das man"),
+      ...accent("zur Behandlung"),
+      ...plain("reist. Wir haben"),
+      ...accent("geprüfte Kliniken", ","),
+      ...accent("ehrliche Preise"),
+      ...plain("und Koordinatoren zusammengebracht, die"),
+    ],
+    keep: plain("Ihre Sprache sprechen."),
+  },
+  tr: {
+    lead: [
+      ...plain("Özbekistan, insanların"),
+      ...accent("tedavi için"),
+      ...plain("geldiği bir ülke hâline geliyor."),
+      ...accent("Denetlenmiş klinikleri", ","),
+      ...accent("dürüst fiyatları"),
+      ...plain("ve dilinizi konuşan koordinatörleri"),
+    ],
+    keep: plain("bir araya getirdik."),
   },
 };
 
@@ -164,7 +208,7 @@ export function Manifesto() {
           <p ref={text} className="manifesto-text">
             {lead.map((token, i) => (
               <Fragment key={i}>
-                <Word token={token} index={i} total={total} progress={scrollYProgress} still={still} />{" "}
+                <Word token={token} index={i} total={total} progress={scrollYProgress} still={still} />{lang === "zh" ? null : " "}
               </Fragment>
             ))}
             <span className="manifesto-keep">

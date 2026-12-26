@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useLang, type Text } from "@/shared/i18n/lang";
+import { RichText, useLang, type Text } from "@/shared/i18n/lang";
 
 type Member = { role: Text; name: Text; org?: string; url?: string };
 
@@ -28,26 +28,14 @@ const CLINICS_COUNT = 26;
  *  drawing in and the names rising as the list scrolls in; then the thanks to the clinics around a large counting "26". */
 export function Team() {
   const root = useRef<HTMLElement>(null);
-  const { lang, t } = useLang();
+  const { t } = useLang();
 
   return (
     <section ref={root} id="team" className="team" aria-labelledby="team-title">
       <div className="wrap">
         <div className="team-head">
           <h2 id="team-title" className="section-title">
-            {lang === "uz" ? (
-              <>
-                Medguide ustida <em>jamoa</em> ishladi
-              </>
-            ) : lang === "en" ? (
-              <>
-                The <em>team</em> behind Medguide
-              </>
-            ) : (
-              <>
-                Над Medguide работала <em>команда</em>
-              </>
-            )}
+            <RichText text={t({ ru: "Над Medguide работала *команда*", uz: "Medguide ustida *jamoa* ishladi", en: "The *team* behind Medguide" })} />
           </h2>
           <p className="section-lead">
             {t({
@@ -87,22 +75,7 @@ export function Team() {
           <div className="team-thanks-copy">
             <h3 className="team-thanks-label">{t({ ru: "Благодарность клиникам", uz: "Klinikalarga minnatdorchilik", en: "Thanks to the clinics" })}</h3>
             <p className="team-thanks-text">
-              {lang === "uz" ? (
-                <>
-                  Oʻz hikoyalari, fotosuratlari va maʼlumotlarini bizga ishonib topshirgan Oʻzbekistonning {CLINICS_COUNT} ta xususiy
-                  klinikasiga alohida rahmat. Aynan ular bu katalogni <em>jonli</em> qiladi.
-                </>
-              ) : lang === "en" ? (
-                <>
-                  Special thanks to the {CLINICS_COUNT} private clinics of Uzbekistan that trusted us with their stories, photos and
-                  data. They are what makes this catalog <em>alive</em>.
-                </>
-              ) : (
-                <>
-                  Отдельная благодарность {CLINICS_COUNT} частным клиникам Узбекистана, которые доверили нам свои истории,
-                  фотографии и данные. Именно они делают этот каталог <em>живым</em>.
-                </>
-              )}
+              <RichText text={t({ ru: `Отдельная благодарность ${CLINICS_COUNT} частным клиникам Узбекистана, которые доверили нам свои истории, фотографии и данные. Именно они делают этот каталог *живым*.`, uz: `Oʻz hikoyalari, fotosuratlari va maʼlumotlarini bizga ishonib topshirgan Oʻzbekistonning ${CLINICS_COUNT} ta xususiy klinikasiga alohida rahmat. Aynan ular bu katalogni *jonli* qiladi.`, en: `Special thanks to the ${CLINICS_COUNT} private clinics of Uzbekistan that trusted us with their stories, photos and data. They are what makes this catalog *alive*.` })} />
             </p>
             <p className="team-sign">
               <img src="/brand/logo.svg?v=2" alt="" width={28} height={28} />

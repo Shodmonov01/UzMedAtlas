@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Baby, Bone, Brain, Dna, Drop, Eye, FirstAidKit, GenderFemale, Heartbeat, PersonSimpleWalk, Pill, Scan, Stethoscope, Tooth, type Icon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { countWord, localText, useLang } from "@/shared/i18n/lang";
+import { RichText, countWord, localText, useLang } from "@/shared/i18n/lang";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { fetchSpecialties, type Specialty } from "@/shared/api/client";
 import { MOTION_OK, ScrollTrigger, gsap, useGSAP } from "@/shared/lib/gsap";
@@ -39,7 +39,7 @@ const ICONS: Record<string, Icon> = {
  *  With reduced motion the rows stand still and wrap, each direction shown once. Phones get the directions as cards
  *  instead (DirectionCards), so the rows only move on wider screens. */
 export function Directions({ onPick }: Props) {
-  const { lang } = useLang();
+  const { t } = useLang();
   const root = useRef<HTMLElement>(null);
   const specialties = useQuery({ queryKey: ["specialties"], queryFn: fetchSpecialties });
   const items = specialties.data || [];
@@ -108,26 +108,10 @@ export function Directions({ onPick }: Props) {
     <section ref={root} className="directions" aria-labelledby="directions-title">
       <div className="directions-head wrap">
         <h2 id="directions-title" className="section-title">
-          {lang === "uz" ? (
-            <>
-              Davolash <em>yoʻnalishlari</em>
-            </>
-          ) : lang === "en" ? (
-            <>
-              Treatment <em>specialties</em>
-            </>
-          ) : (
-            <>
-              Направления <em>лечения</em>
-            </>
-          )}
+          <RichText text={t({ ru: "Направления *лечения*", uz: "Davolash *yoʻnalishlari*", en: "Treatment *specialties*" })} />
         </h2>
         <p className="section-lead">
-          {lang === "uz"
-            ? "Yoʻnalishni tanlang, biz u bilan ishlaydigan klinikalarni koʻrsatamiz."
-            : lang === "en"
-              ? "Pick a specialty and we will show the clinics that work in it."
-              : "Выберите направление, и мы покажем клиники, которые с ним работают."}
+          {t({ ru: "Выберите направление, и мы покажем клиники, которые с ним работают.", uz: "Yoʻnalishni tanlang, biz u bilan ishlaydigan klinikalarni koʻrsatamiz.", en: "Pick a specialty and we will show the clinics that work in it." })}
         </p>
       </div>
 

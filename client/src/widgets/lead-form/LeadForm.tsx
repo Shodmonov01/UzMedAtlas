@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { submitClinicLead, type LeadPayload } from "@/shared/api/client";
 import { createId } from "@/shared/lib/id";
-import { useLang, type Text } from "@/shared/i18n/lang";
+import { useLang, baseLang, type Text } from "@/shared/i18n/lang";
 import { SelectField, type SelectOption } from "@/shared/ui/SelectField";
 
 const COUNTRIES = [
@@ -78,7 +78,7 @@ function readCheckerMeta(): CheckerMeta | null {
 /** The request form on clinic and branch pages: a white card with the fields on paper and the ink send pill.
  *  The request goes to this clinic (its cabinet and Telegram) and to the platform's moderators. */
 export function LeadForm({ clinicSlug, clinicName, defaultSymptoms, responseHours }: Props) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const localize = (options: TextOption[]): SelectOption[] => options.map((o) => ({ value: o.value, label: t(o.label) }));
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -224,7 +224,7 @@ export function LeadForm({ clinicSlug, clinicName, defaultSymptoms, responseHour
         <div className="cp-lead-row">
           <label>
             {t({ ru: "Страна", uz: "Mamlakat", en: "Country" })}
-            <SelectField compact name="country" title={t({ ru: "Страна", uz: "Mamlakat", en: "Country" })} value={country} options={COUNTRY_OPTIONS} onChange={setCountry} />
+            <SelectField compact name="country" title={t({ ru: "Страна", uz: "Mamlakat", en: "Country" })} value={country} options={lang === baseLang(lang) ? COUNTRY_OPTIONS : COUNTRY_OPTIONS.map((c) => ({ ...c, label: t(same(c.label)) }))} onChange={setCountry} />
           </label>
           <label>
             {t({ ru: "Как связаться", uz: "Aloqa usuli", en: "Contact via" })}

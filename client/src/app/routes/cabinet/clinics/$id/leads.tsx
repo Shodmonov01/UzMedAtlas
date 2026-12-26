@@ -6,7 +6,7 @@ import { FaTelegramPlane } from "react-icons/fa";
 import { IoLogoWhatsapp, IoMail } from "react-icons/io5";
 import { cabinetMe, fetchCabinetClinic, fetchCabinetLeads, updateCabinetLead, type CabinetLead } from "@/shared/api/cabinet";
 import { fetchSpecialties, type Specialty } from "@/shared/api/client";
-import { clinicName, countWord, localText, useLang, type Lang, type Text } from "@/shared/i18n/lang";
+import { clinicName, countWord, localText, useLang, baseLang, type Lang, type Text } from "@/shared/i18n/lang";
 import { WsLoading, WsToast } from "@/widgets/workspace/Workspace";
 import { TelegramConnect } from "@/widgets/cabinet/TelegramConnect";
 import {
@@ -419,7 +419,7 @@ function LeadRow({ lead, active, onOpen }: { lead: CabinetLead; active: boolean;
         </span>
       </td>
       <td className="is-when">
-        <time dateTime={lead.createdAt}>{when(lang, lead.createdAt).short}</time>
+        <time dateTime={lead.createdAt}>{when(baseLang(lang), lead.createdAt).short}</time>
       </td>
       <td className="is-state">
         <span className={`lx-state is-${status}`}>{t(LEAD_STATUS_TEXT[status])}</span>
@@ -445,7 +445,7 @@ function LeadDetail({
 }) {
   const { t, lang } = useLang();
   const status = statusOf(lead);
-  const time = when(lang, lead.createdAt);
+  const time = when(baseLang(lang), lead.createdAt);
   const tel = `tel:${lead.phone.replace(/[^\d+]/g, "")}`;
   const need = (lead.symptoms || lead.medicalNeed || "").trim();
   const extra = lead.symptoms && lead.medicalNeed && lead.medicalNeed.trim() !== lead.symptoms.trim() ? lead.medicalNeed.trim() : "";

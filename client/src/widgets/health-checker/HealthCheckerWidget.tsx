@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { analyzeChecker } from "@/shared/api/client";
 import { useHealthChecker } from "./HealthCheckerContext";
-import { localText, useLang, type Lang, type Text } from "@/shared/i18n/lang";
+import { localText, useLang, textIn, type Text, type SiteLang } from "@/shared/i18n/lang";
 
 type CheckerResult = Awaited<ReturnType<typeof analyzeChecker>>;
 
@@ -59,9 +59,9 @@ const L = {
   askDuration: { ru: "Как давно беспокоит?", uz: "Qachondan beri bezovta qilmoqda?", en: "How long has it bothered you?" },
 } satisfies Record<string, Text>;
 
-const welcome = (lang: Lang): ChatMessage[] => [
-  { id: "welcome-1", role: "operator", text: L.hello[lang] },
-  { id: "welcome-2", role: "operator", text: L.describe[lang] },
+const welcome = (lang: SiteLang): ChatMessage[] => [
+  { id: "welcome-1", role: "operator", text: textIn(lang, L.hello) },
+  { id: "welcome-2", role: "operator", text: textIn(lang, L.describe) },
   { id: "welcome-examples", role: "operator", kind: "examples" },
 ];
 
@@ -203,7 +203,8 @@ export function HealthCheckerWidget({ showTip = true, hideOverHero = false }: { 
 
   function submitSymptoms(text: string) {
     const cleaned = text.trim();
-    if (cleaned.length < 8) {
+    // In Chinese a character is a word, so four are enough (the server has the same rule).
+    if (cleaned.length < (/\p{Script=Han}/u.test(cleaned) ? 4 : 8)) {
       setError(t(L.tooShort));
       return;
     }
@@ -319,6 +320,9 @@ export function HealthCheckerWidget({ showTip = true, hideOverHero = false }: { 
 
               if ("kind" in message && message.kind === "result") {
                 const top = message.result.specialties?.[0];
+                // The AI names the specialist in Russian; without a translation the other languages leave it out.
+                const doctorText = localText(lang, message.result.doctor, "name");
+                const doctor = lang !== "ru" && doctorText === message.result.doctor?.nameRu && lang !== "kk" ? "" : doctorText;
                 return (
                   <div key={message.id} className="max-w-[92%] space-y-2">
                     <div className="rounded-[16px] rounded-bl-md bg-white px-4 py-3.5 text-sm ring-1 ring-[#0b2a3d0d]">
@@ -326,8 +330,8 @@ export function HealthCheckerWidget({ showTip = true, hideOverHero = false }: { 
                       <p className="mt-1.5 text-lg font-semibold tracking-tight text-accent-deep">
                         {localText(lang, top, "name") || t({ ru: "Уточните у врача", uz: "Shifokordan aniqlang", en: "Ask a doctor" })}
                       </p>
-                      {message.result.doctorRecommendation ? (
-                        <p className="mt-1 text-sm font-semibold text-ink">{t({ ru: "Специалист", uz: "Mutaxassis", en: "Specialist" })}: {message.result.doctorRecommendation}</p>
+                      {doctor ? (
+                        <p className="mt-1 text-sm font-semibold text-ink">{t({ ru: "Специалист", uz: "Mutaxassis", en: "Specialist" })}: {doctor}</p>
                       ) : null}
                       {(top?.explanationRu || top?.explanationEn) && (
                         <p className="mt-2 text-sm leading-snug text-muted">

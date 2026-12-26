@@ -538,6 +538,10 @@ a.cp-contact-row:hover > b { color: var(--ink); transform: translateX(2px); }
 .cp-hours li.is-today > span:first-child::after { content: " · today"; color: var(--accent-strong); font-weight: 600; }
 html[lang="ru"] .cp-hours li.is-today > span:first-child::after { content: " · сегодня"; }
 html[lang="uz"] .cp-hours li.is-today > span:first-child::after { content: " · bugun"; }
+html[lang="kk"] .cp-hours li.is-today > span:first-child::after { content: " · бүгін"; }
+html[lang="tr"] .cp-hours li.is-today > span:first-child::after { content: " · bugün"; }
+html[lang="de"] .cp-hours li.is-today > span:first-child::after { content: " · heute"; }
+html[lang="zh-CN"] .cp-hours li.is-today > span:first-child::after { content: " · 今天"; }
 
 /* ---------- Phones: the request button docked along the bottom ---------- */
 .cp-dock { display: none; }

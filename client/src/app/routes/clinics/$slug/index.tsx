@@ -262,7 +262,7 @@ function ClinicDetailPage() {
   return (
     <div ref={root} className="cp">
       <div className="wrap">
-        <nav className="cp-crumbs" aria-label="Breadcrumbs">
+        <nav className="cp-crumbs" aria-label={t({ ru: "Навигационная цепочка", uz: "Sahifa yoʻli", en: "Breadcrumbs" })}>
           <Link to="/" hash="catalog">
             {t(L.catalog)}
           </Link>
@@ -523,7 +523,7 @@ function ClinicDetailPage() {
                             {b.coverUrl ? <FitImage src={b.coverUrl} className="absolute inset-0" /> : <Icon name="building" size={24} />}
                           </span>
                           <span className="cp-branch-text">
-                            <strong>{clinicName(b)}</strong>
+                            <strong>{clinicName(b, lang)}</strong>
                             <span>{[cityName(lang, b.city), branchAddress].filter(Boolean).join(" · ")}</span>
                             {b.phone ? <small>{b.phone}</small> : null}
                           </span>

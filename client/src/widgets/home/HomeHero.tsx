@@ -5,7 +5,7 @@ import { m, type Variants } from "motion/react";
 import { ScrollTrigger, glideTo, useGSAP } from "@/shared/lib/gsap";
 import { useIntroDone } from "@/shared/lib/intro";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
-import { useLang, type Text } from "@/shared/i18n/lang";
+import { useLang, type SiteLang, type Text } from "@/shared/i18n/lang";
 
 const POINTS: { icon: typeof SealCheck; text: Text }[] = [
   { icon: SealCheck, text: { ru: "Проверенные частные клиники", uz: "Tekshirilgan xususiy klinikalar", en: "Vetted private clinics" } },
@@ -33,10 +33,14 @@ const lift: Variants = {
 };
 
 /** The title, word by word; the last word is set apart (light, in the logo gradient). */
-const TITLE: Record<"ru" | "uz" | "en", { words: string[]; last: string }> = {
+const TITLE: Record<SiteLang, { words: string[]; last: string }> = {
   ru: { words: ["Медицина,", "которой", "можно"], last: "доверять" },
   uz: { words: ["Ishonsa", "boʻladigan"], last: "tibbiyot" },
   en: { words: ["Medicine", "you", "can"], last: "trust" },
+  kk: { words: ["Сенуге", "болатын"], last: "медицина" },
+  zh: { words: ["值得您"], last: "信赖的医疗" },
+  de: { words: ["Medizin,", "der", "Sie"], last: "vertrauen" },
+  tr: { words: ["Güvenebileceğiniz"], last: "tıp" },
 };
 
 /** The home page opens on a surgeon in the operating room over the whole screen: the surgeon on the

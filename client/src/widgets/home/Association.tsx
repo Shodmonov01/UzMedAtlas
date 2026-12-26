@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { MOTION_OK, ScrollTrigger, gsap, useGSAP } from "@/shared/lib/gsap";
-import { useLang } from "@/shared/i18n/lang";
+import { RichText, useLang, baseLang } from "@/shared/i18n/lang";
 
 /** The association's site in the reader's language (its Uzbek version is at /oz/). */
 const SITE: Record<"ru" | "uz" | "en", string> = {
@@ -80,7 +80,7 @@ export function Association() {
   return (
     <section ref={root} id="association" className="assoc" aria-label={t({ ru: "Ассоциация медицинских организаций Узбекистана", uz: "Oʻzbekiston tibbiyot tashkilotlari assotsiatsiyasi", en: "Association of Medical Organizations of Uzbekistan" })}>
       <div className="wrap">
-        <a className="assoc-card" href={SITE[lang]} target="_blank" rel="noopener" aria-label={t({ ru: "Перейти на uztta.uz", uz: "uztta.uz saytiga oʻtish", en: "Visit uztta.uz" })}>
+        <a className="assoc-card" href={SITE[baseLang(lang)]} target="_blank" rel="noopener" aria-label={t({ ru: "Перейти на uztta.uz", uz: "uztta.uz saytiga oʻtish", en: "Visit uztta.uz" })}>
           <span className="assoc-tiles" aria-hidden="true">
             {PATCHES.map(({ corner, tiles: patch }) => (
               <span key={corner} className={`assoc-patch is-${corner}`}>
@@ -110,19 +110,7 @@ export function Association() {
           <img className="assoc-mark" src="/brand/logo.svg?v=2" alt="" width={64} height={64} />
 
           <span className="assoc-name">
-            {lang === "uz" ? (
-              <>
-                <em>Oʻzbekiston</em> tibbiyot tashkilotlari assotsiatsiyasi
-              </>
-            ) : lang === "ru" ? (
-              <>
-                Ассоциация медицинских организаций <em>Узбекистана</em>
-              </>
-            ) : (
-              <>
-                Association of Medical Organizations of <em>Uzbekistan</em>
-              </>
-            )}
+            <RichText text={t({ ru: "Ассоциация медицинских организаций *Узбекистана*", uz: "*Oʻzbekiston* tibbiyot tashkilotlari assotsiatsiyasi", en: "Association of Medical Organizations of *Uzbekistan*" })} />
           </span>
 
           <span className="assoc-lead">

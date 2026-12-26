@@ -9,6 +9,7 @@
 @import "./visa.css";
 @import "./catalog-map.css";
 @import "./cabinet.css";
+@import "./lines.css";
 
 /*
   Semantic tokens for UzMedAtlas.
@@ -108,6 +109,13 @@ h3,
   letter-spacing: -0.04em;
   font-weight: 700;
 }
+
+/* Manrope has no Chinese characters: the system's own Chinese font stands in, without the tight Latin spacing. */
+html:lang(zh) body,
+html:lang(zh) :is(h1, h2, h3, .font-display) {
+  font-family: Manrope, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+html:lang(zh) body * { letter-spacing: 0 !important; }
 
 .portal {
   background: var(--paper);

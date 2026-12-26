@@ -7,7 +7,7 @@ import { SITE_NAME, useSeo } from "@/shared/lib/seo";
 import { cityName } from "@/shared/lib/cities";
 import { formatServicePrice } from "@/shared/lib/format-price";
 import { COMPANY_LANGUAGES_MORE, companyLanguages, isTourismCompany } from "@/shared/lib/tourism";
-import { clinicName, countWord, localText, useLang, type Lang, type Text } from "@/shared/i18n/lang";
+import { clinicName, countWord, localText, useLang, type Text, type SiteLang } from "@/shared/i18n/lang";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { ClinicLogo } from "@/shared/ui/ClinicLogo";
 import { FitImage } from "@/shared/ui/FitImage";
@@ -129,7 +129,7 @@ function ComparePage() {
   return (
     <div className="sv cmp-page">
       <div className="wrap">
-        <nav className="cp-crumbs" aria-label="Breadcrumbs">
+        <nav className="cp-crumbs" aria-label={t({ ru: "Навигационная цепочка", uz: "Sahifa yoʻli", en: "Breadcrumbs" })}>
           <Link to="/" hash="catalog">
             {t(L.catalog)}
           </Link>
@@ -176,7 +176,7 @@ function ComparePage() {
   );
 }
 
-function Board({ clinics, lang, t, onRemove }: { clinics: Detail[]; lang: Lang; t: (text: Text) => string; onRemove: (slug: string) => void }) {
+function Board({ clinics, lang, t, onRemove }: { clinics: Detail[]; lang: SiteLang; t: (text: Text) => string; onRemove: (slug: string) => void }) {
   const n = clinics.length;
   const companies = clinics.map((clinic) => isTourismCompany(clinic.specialties ?? []));
 
@@ -360,7 +360,7 @@ function Board({ clinics, lang, t, onRemove }: { clinics: Detail[]; lang: Lang; 
 }
 
 /** The clinic at the top of its column: photo, logo, name, and a cross to take it out of the comparison. */
-function Head({ clinic, lang, removeLabel, onRemove }: { clinic: Detail; lang: Lang; removeLabel: string; onRemove: () => void }) {
+function Head({ clinic, lang, removeLabel, onRemove }: { clinic: Detail; lang: SiteLang; removeLabel: string; onRemove: () => void }) {
   const name = clinicName(clinic, lang);
   const photo = clinic.photos?.find((p) => hasPhoto(p.url))?.url;
   return (

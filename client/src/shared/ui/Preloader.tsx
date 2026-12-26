@@ -1,15 +1,14 @@
 import { m } from "motion/react";
 import { useEffect, useState } from "react";
 import { finishIntro } from "@/shared/lib/intro";
-import { initialLang } from "@/shared/i18n/lang";
+import { initialLang, textIn } from "@/shared/i18n/lang";
 
 /** The brand under the logo; the loader runs before the page (outside the language provider), so it reads the
  *  remembered language itself. */
 const BRAND = {
-  ru: { title: "Ассоциация", sub: "медицинских организаций" },
-  uz: { title: "Tibbiyot tashkilotlari", sub: "assotsiatsiyasi" },
-  en: { title: "Association", sub: "of Medical Organizations" },
-} as const;
+  title: { ru: "Ассоциация", uz: "Tibbiyot tashkilotlari", en: "Association" },
+  sub: { ru: "медицинских организаций", uz: "assotsiatsiyasi", en: "of Medical Organizations" },
+};
 
 const LOGO = "/brand/logo.svg?v=2";
 
@@ -159,8 +158,8 @@ export function Preloader() {
               animate={shown ? { y: "0%" } : undefined}
               transition={{ duration: still ? 0.2 : 0.8, delay: still ? 0 : 0.3, ease: EASE_OUT }}
             >
-              <span>{BRAND[lang].title}</span>
-              <span>{BRAND[lang].sub}</span>
+              <span>{textIn(lang, BRAND.title)}</span>
+              <span>{textIn(lang, BRAND.sub)}</span>
             </m.span>
           </span>
         </div>

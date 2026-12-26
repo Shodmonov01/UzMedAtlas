@@ -44,7 +44,7 @@ import { ClinicLogo } from "@/shared/ui/ClinicLogo";
 import { FitImage } from "@/shared/ui/FitImage";
 import { BranchMap } from "@/shared/ui/BranchMap";
 import { PhotoLightbox, type GalleryPhoto } from "@/shared/ui/PhotoCarousel";
-import { localText, plainText, useLang, type Lang, type Text } from "@/shared/i18n/lang";
+import { localText, plainText, useLang, textIn, type Text, type SiteLang } from "@/shared/i18n/lang";
 
 /** Building blocks shared by the public clinic page and its branch pages, so both read as one design. */
 
@@ -133,10 +133,10 @@ const LANGUAGE_NAMES: Record<string, Text> = {
 const LANGUAGE_CODE_FIXES: Record<string, string> = { kz: "kk", kg: "ky", tj: "tg", cn: "zh", kr: "ko" };
 
 /** A spoken language's name in the site language ("Russian", "Русский", "Rus"); unknown codes are shown in capitals. */
-export function languageName(code: string, lang: Lang = "en") {
+export function languageName(code: string, lang: SiteLang = "en") {
   const key = code.toLowerCase();
   const names = LANGUAGE_NAMES[LANGUAGE_CODE_FIXES[key] || key];
-  return names ? names[lang] : code.toUpperCase();
+  return names ? textIn(lang, names) : code.toUpperCase();
 }
 
 /** Smooth, rounded icons in the iOS manner (Phosphor): plain strokes next to text, two-tone inside the tiles. */
@@ -472,8 +472,8 @@ const CATEGORY_LABELS: Record<string, Text> = {
 
 const DOCTORS_PREVIEW = 6;
 
-function doctorDetails(d: ProfileDoctor, lang: Lang): { label: string; value: string }[] {
-  const L = (text: Text) => text[lang];
+function doctorDetails(d: ProfileDoctor, lang: SiteLang): { label: string; value: string }[] {
+  const L = (text: Text) => textIn(lang, text);
   const details: { label: string; value?: string }[] = [
     { label: L({ ru: "Квалификация", uz: "Malaka", en: "Qualifications" }), value: localText(lang, d, "certs") },
     { label: L({ ru: "Повышение квалификации", uz: "Malaka oshirish", en: "Further training" }), value: localText(lang, d, "continuingEducation") },
@@ -573,12 +573,12 @@ type Service = {
 };
 
 /** A service price in the reader's language: "$120", "500 000 сум / приём", "500 000 soʻm". */
-export function servicePrice(s: Service, lang: Lang) {
+export function servicePrice(s: Service, lang: SiteLang) {
   if (s.priceUsd == null) return null;
   const amount = s.priceUsd.toLocaleString("en-US");
   const unit = s.unit ? ` / ${s.unit}` : "";
   if (s.currency === "USD") return `$${amount}${unit}`;
-  return `${amount} ${lang === "uz" ? "soʻm" : lang === "en" ? "UZS" : "сум"}${unit}`;
+  return `${amount} ${textIn(lang, { ru: "сум", uz: "soʻm", en: "UZS" })}${unit}`;
 }
 
 const SERVICES_PREVIEW = 8;
@@ -590,8 +590,8 @@ export function ServicesList({ services }: { services: Service[] }) {
   const [all, setAll] = useState(false);
   const needle = q.trim().toLowerCase();
   const found = useMemo(
-    () => (needle ? services.filter((s) => `${s.nameRu || ""} ${s.nameEn} ${s.descriptionRu || ""} ${s.descriptionEn || ""}`.toLowerCase().includes(needle)) : services),
-    [needle, services],
+    () => (needle ? services.filter((s) => `${s.nameRu || ""} ${s.nameEn} ${s.descriptionRu || ""} ${s.descriptionEn || ""} ${localText(lang, s, "name")} ${localText(lang, s, "description")}`.toLowerCase().includes(needle)) : services),
+    [needle, services, lang],
   );
   const shown = all || needle ? found : found.slice(0, SERVICES_PREVIEW);
   return (
@@ -1024,6 +1024,7 @@ export const SECTION_PANEL_ID = "cp-panel";
  *  scrolling); with `onSelect` it is a row of tabs that swaps the content of SECTION_PANEL_ID in place, so the page
  *  stays short. Any "#section" link on the page (the hero figures) then opens its tab as well. */
 export function SectionBar({ sections, cta, active: selected, onSelect }: { sections: BarSection[]; cta: string; active?: string; onSelect?: (id: string) => void }) {
+  const { t } = useLang();
   const bar = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLElement>(null);
   const [spied, setSpied] = useState(sections[0]?.id || "");
@@ -1130,7 +1131,7 @@ export function SectionBar({ sections, cta, active: selected, onSelect }: { sect
     <div ref={bar} className={`cp-bar${stuck ? " is-stuck" : ""}`}>
       <div className="wrap cp-bar-inner">
         {tabbed ? (
-          <nav ref={tabs} className="cp-tabs" role="tablist" aria-label="Sections" onKeyDown={onKeyDown}>
+          <nav ref={tabs} className="cp-tabs" role="tablist" aria-label={t({ ru: "Разделы", uz: "Boʻlimlar", en: "Sections" })} onKeyDown={onKeyDown}>
             {sections.map((section) => {
               const on = active === section.id;
               return (
@@ -1152,7 +1153,7 @@ export function SectionBar({ sections, cta, active: selected, onSelect }: { sect
             })}
           </nav>
         ) : (
-          <nav ref={tabs} className="cp-tabs" aria-label="Sections">
+          <nav ref={tabs} className="cp-tabs" aria-label={t({ ru: "Разделы", uz: "Boʻlimlar", en: "Sections" })}>
             {sections.map((section) => (
               <a key={section.id} href={`#${section.id}`} className={active === section.id ? "is-active" : undefined} aria-current={active === section.id ? "true" : undefined}>
                 {section.label}

@@ -1,13 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { detectRedFlags, rankSpecialties } from "../lib/checker";
+import { describesSymptoms, detectRedFlags, rankSpecialties } from "../lib/checker";
 import { DURATIONS, GENDERS } from "../lib/constants";
 import { prisma } from "../lib/db";
 import { trackEvent } from "../lib/analytics";
+import { withContentTranslations } from "../lib/content-i18n";
 import { ensureSessionId } from "../lib/auth";
 
 const analyzeSchema = z.object({
-  symptoms: z.string().trim().min(8).max(1500),
+  symptoms: z.string().trim().max(1500).refine(describesSymptoms),
   age: z.coerce.number().int().min(1).max(120),
   gender: z.enum(GENDERS),
   duration: z.enum(DURATIONS),
@@ -128,22 +129,28 @@ export async function checkerRoutes(app: FastifyInstance) {
       sessionId,
     );
 
+    // The AI answers in Russian. Its specialist gets the site's translations when they know the word; its explanation
+    // only replaces the Russian one, so the other languages show the specialty's own translated explanation.
+    const doctor = ai?.doctorRecommendation.trim();
+    const items = withContentTranslations(
+      resultItems.map(({ specialty, score }) => ({
+        slug: specialty.slug,
+        nameEn: specialty.nameEn,
+        nameRu: specialty.nameRu,
+        explanationEn: specialty.explanationEn,
+        explanationRu: specialty.explanationRu,
+        score,
+      })),
+    );
+
     return {
       symptoms: parsed.data.symptoms,
       redFlags,
       source: ai ? "ai" : "rules",
       doctorRecommendation: ai?.doctorRecommendation ?? null,
+      doctor: doctor ? withContentTranslations({ nameRu: doctor[0].toUpperCase() + doctor.slice(1) }) : null,
       specialtySlugs,
-      specialties: resultItems.map((item) => ({
-        slug: item.specialty.slug,
-        nameEn: item.specialty.nameEn,
-        nameRu: item.specialty.nameRu,
-        explanationEn: item.specialty.explanationEn,
-        explanationRu: ai && item.specialty.slug === ai.specialtySlug
-          ? ai.explanationRu
-          : item.specialty.explanationRu,
-        score: item.score,
-      })),
+      specialties: items.map((item) => (ai && item.slug === ai.specialtySlug ? { ...item, explanationRu: ai.explanationRu } : item)),
     };
   });
 }

@@ -1,3 +1,5 @@
+import { textIn, type SiteLang } from "../i18n/lang";
+
 /** The cities a clinic or branch can be in: the stored value, the English name, and the Russian and Uzbek names
  *  that typed input is also matched against. */
 const CITIES = [
@@ -59,12 +61,12 @@ export function displayCity(input: string | null | undefined) {
 }
 
 /** A city's (or region's) name on the public pages in the site language; anything unknown comes back as it is. */
-export function cityName(lang: "ru" | "uz" | "en", input: string | null | undefined) {
+export function cityName(lang: SiteLang, input: string | null | undefined) {
   if (!input) return "";
   if (lang === "en") return displayCity(input);
   const key = input.trim().toLowerCase();
   const value = CITY_LABELS[input] ? input : cityAliases.get(key);
   const city = CITIES.find((item) => item.value === value);
-  if (city) return city[lang];
-  return REGION_NAMES[key]?.[lang] || input;
+  if (city) return textIn(lang, { ru: city.ru, uz: city.uz, en: city.label });
+  return REGION_NAMES[key] ? textIn(lang, REGION_NAMES[key]) : input;
 }

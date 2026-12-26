@@ -10,7 +10,7 @@ import { LogoTiles } from "@/shared/ui/LogoTiles";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
 import { type GalleryPhoto } from "@/shared/ui/PhotoCarousel";
 import { yandexPointUrl, yandexRouteUrl } from "@/shared/lib/yandex-maps";
-import { clinicName as nameOf, countWord, localText, useLang, type Lang, type Text } from "@/shared/i18n/lang";
+import { clinicName as nameOf, countWord, localText, useLang, textIn, type Text, type SiteLang } from "@/shared/i18n/lang";
 import { LeadForm } from "@/widgets/lead-form/LeadForm";
 import {
   ActionTiles,
@@ -109,9 +109,9 @@ function todayKey() {
 }
 
 /** One day's hours in the reader's language. */
-function dayHours(day: DayHours | null, lang: Lang) {
-  if (!day) return L.dayOff[lang];
-  if (day.roundTheClock) return L.roundClock[lang];
+function dayHours(day: DayHours | null, lang: SiteLang) {
+  if (!day) return textIn(lang, L.dayOff);
+  if (day.roundTheClock) return textIn(lang, L.roundClock);
   if (day.breakStart && day.breakEnd) return `${day.open}–${day.breakStart} / ${day.breakEnd}–${day.close}`;
   return `${day.open} – ${day.close}`;
 }
@@ -127,8 +127,8 @@ function BranchDetailPage() {
     queryFn: () => fetchClinicBranch(slug, branchSlug),
   });
   const seoData = branch.data;
-  const seoName = seoData ? nameOf(seoData) : "";
-  const seoClinic = seoData ? nameOf(seoData.clinic || {}) : "";
+  const seoName = seoData ? nameOf(seoData, lang) : "";
+  const seoClinic = seoData ? nameOf(seoData.clinic || {}, lang) : "";
   const seoFull = seoName.toLowerCase().includes(seoClinic.toLowerCase()) ? seoName : `${seoClinic} — ${seoName}`;
   useSeo(
     seoData
@@ -156,8 +156,8 @@ function BranchDetailPage() {
   const data = branch.data;
   // The branch's own texts in the site language (Russian from the brief, Uzbek and English from the translations).
   const pick = (item: object | null | undefined, field: string) => localText(lang, item, field) || null;
-  const name: string = nameOf(data);
-  const clinicName: string = nameOf(data.clinic || {}) || t(L.clinic);
+  const name: string = nameOf(data, lang);
+  const clinicName: string = nameOf(data.clinic || {}, lang) || t(L.clinic);
   const description = pick(data, "description");
   const address = pick(data, "address");
   const schedule: Record<string, DayHours> = data.schedule || {};
@@ -212,7 +212,7 @@ function BranchDetailPage() {
   return (
     <div ref={root} className="cp">
       <div className="wrap">
-        <nav className="cp-crumbs" aria-label="Breadcrumbs">
+        <nav className="cp-crumbs" aria-label={t({ ru: "Навигационная цепочка", uz: "Sahifa yoʻli", en: "Breadcrumbs" })}>
           <Link to="/" hash="catalog" className="cp-crumbs-wide">
             {t(L.catalog)}
           </Link>

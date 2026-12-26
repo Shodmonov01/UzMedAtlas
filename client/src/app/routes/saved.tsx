@@ -69,7 +69,7 @@ function SavedPage() {
   return (
     <div className="sv">
       <div className="wrap">
-        <nav className="cp-crumbs" aria-label="Breadcrumbs">
+        <nav className="cp-crumbs" aria-label={t({ ru: "Навигационная цепочка", uz: "Sahifa yoʻli", en: "Breadcrumbs" })}>
           <Link to="/" hash="catalog">
             {t(L.catalog)}
           </Link>

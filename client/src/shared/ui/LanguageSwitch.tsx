@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useLang, type Lang } from "@/shared/i18n/lang";
+import { useLang, type SiteLang } from "@/shared/i18n/lang";
 
 /** Round flags drawn on a 24 x 24 square that the button clips to a circle. */
-const FLAGS: { value: Lang; name: string; flag: ReactNode }[] = [
+const FLAGS: { value: SiteLang; name: string; flag: ReactNode }[] = [
   {
     value: "uz",
     name: "Oʻzbekcha",
@@ -53,13 +53,66 @@ const FLAGS: { value: Lang; name: string; flag: ReactNode }[] = [
       </>
     ),
   },
+  {
+    value: "kk",
+    name: "Қазақша",
+    flag: (
+      <>
+        <rect width="24" height="24" fill="#00afca" />
+        <g stroke="#fec50c" strokeWidth="1.1" strokeLinecap="round">
+          <path d="M12 3.4v2M12 13.6v2M5.9 9.5h2M16.1 9.5h2M7.7 5.2l1.4 1.4M14.9 12.4l1.4 1.4M16.3 5.2l-1.4 1.4M9.1 12.4l-1.4 1.4" />
+        </g>
+        <circle cx="12" cy="9.5" r="3" fill="#fec50c" />
+        <path d="M4.6 14.2c2.2 3.6 4.8 4 7.4 5.6 2.600-1.600 5.200-2 7.400-5.600-2.200 1.700-4.900 1.900-7.400 3.300-2.500-1.400-5.200-1.600-7.400-3.300z" fill="#fec50c" />
+      </>
+    ),
+  },
+  {
+    value: "tr",
+    name: "Türkçe",
+    flag: (
+      <>
+        <rect width="24" height="24" fill="#e30a17" />
+        <circle cx="9.6" cy="12" r="5.4" fill="#ffffff" />
+        <circle cx="11" cy="12" r="4.3" fill="#e30a17" />
+        <path d="m13.600 12 4.700-1.530-2.900 4V9.530l2.900 4z" fill="#ffffff" />
+      </>
+    ),
+  },
+  {
+    value: "de",
+    name: "Deutsch",
+    flag: (
+      <>
+        <rect width="24" height="8" fill="#000000" />
+        <rect y="8" width="24" height="8" fill="#dd0000" />
+        <rect y="16" width="24" height="8" fill="#ffce00" />
+      </>
+    ),
+  },
+  {
+    value: "zh",
+    name: "中文",
+    flag: (
+      <>
+        <rect width="24" height="24" fill="#ee1c25" />
+        <path d="m8.500 6.500 1.350 4.150h4.360l-3.530 2.560 1.350 4.150L8.500 14.800l-3.530 2.560 1.350-4.150-3.530-2.560h4.360z" fill="#ffff00" />
+        <g fill="#ffff00">
+          <circle cx="15" cy="5.600" r=".95" />
+          <circle cx="17.700" cy="8.300" r=".95" />
+          <circle cx="17.900" cy="12" r=".95" />
+          <circle cx="15.800" cy="15" r=".95" />
+        </g>
+      </>
+    ),
+  },
 ];
 
 /** The site language as a dropdown: the current language's round flag (no arrow) opens a small white list of
- *  the three languages (flag and name). It closes on a pick, on Escape, on a click anywhere else and when the page
+ *  the languages offered here (flag and name). It closes on a pick, on Escape, on a click anywhere else and when the page
  *  scrolls. */
 export function LanguageSwitch({ className = "" }: { className?: string }) {
-  const { lang, setLang, t } = useLang();
+  const { lang, setLang, langs, t } = useLang();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -106,7 +159,7 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
         </span>
       </button>
       <ul id={listId} className="lang-switch-menu" hidden={!open}>
-        {FLAGS.map((item) => (
+        {FLAGS.filter((item) => langs.includes(item.value)).map((item) => (
           <li key={item.value}>
             <button
               type="button"

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { MOTION_OK, SplitText, gsap, useGSAP } from "@/shared/lib/gsap";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
-import { useLang, type Text } from "@/shared/i18n/lang";
+import { RichText, useLang, type Text } from "@/shared/i18n/lang";
 
 // The same wording the Health Checker uses (its first question, one of its examples, its duration choices).
 const DURATIONS: Text[] = [
@@ -17,7 +17,7 @@ const PICKED = 2;
  *  checker's own words, as the reader scrolls to it. With reduced motion the conversation is simply shown. */
 export function FinalCta() {
   const root = useRef<HTMLElement>(null);
-  const { lang, t } = useLang();
+  const { t } = useLang();
 
   useGSAP(
     () => {
@@ -71,19 +71,7 @@ export function FinalCta() {
               Health Checker
             </p>
             <h2 id="final-cta-title" className="final-cta-title">
-              {lang === "uz" ? (
-                <>
-                  Nima bezovta qilayotganini ayting. Biz <em>qayerga murojaat qilishni</em> aytamiz.
-                </>
-              ) : lang === "en" ? (
-                <>
-                  Tell us what bothers you. We will suggest <em>where to go.</em>
-                </>
-              ) : (
-                <>
-                  Расскажите, что беспокоит. Мы подскажем, <em>куда обратиться.</em>
-                </>
-              )}
+              <RichText text={t({ ru: "Расскажите, что беспокоит. Мы подскажем, *куда обратиться.*", uz: "Nima bezovta qilayotganini ayting. Biz *qayerga murojaat qilishni* aytamiz.", en: "Tell us what bothers you. We will suggest *where to go.*" })} />
             </h2>
             <p className="final-cta-text">
               {t({
