@@ -1,10 +1,9 @@
 name: Deploy production
-on:
-  workflow_run:
-    workflows: ["Application checks"]
-    types: [completed]
-    branches: [main]
-  workflow_dispatch:
+'on':
+  push:
+    branches:
+    - main
+  workflow_dispatch: null
 permissions:
   contents: read
 concurrency:
@@ -12,27 +11,305 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: >-
-      vars.UZMED_DEPLOY_ENABLED == 'true' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
     steps:
-      - name: Prepare SSH
-        env:
-          DEPLOY_KEY: ${{ secrets.UZMED_DEPLOY_KEY }}
-          KNOWN_HOSTS: ${{ secrets.UZMED_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
-      - name: Deploy exact commit
-        env:
-          DEPLOY_HOST: ${{ secrets.UZMED_HOST }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-        run: |
-          test -n "$DEPLOY_HOST"
-          ssh -T -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
-            "rakhimovd@$DEPLOY_HOST" "deploy $SHA"
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: |
+          client/package-lock.json
+          server/package-lock.json
+    - name: Check and build API
+      working-directory: server
+      env:
+        DATABASE_URL: file:./ci.db
+      run: |
+        npm ci --no-audit --no-fund
+        npm run prisma:generate
+        npm test
+        npm run build
+    - name: Check and build website
+      working-directory: client
+      env:
+        VITE_YANDEX_MAPS_API_KEY: ${{ secrets.VITE_YANDEX_MAPS_API_KEY }}
+      run: |
+        npm ci --no-audit --no-fund
+        npm test
+        npm run build
+    - name: Package application
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p bundle/server/prisma bundle/client bundle/deploy
+        cp -a server/src server/public server/node_modules server/package.json server/tsconfig.json bundle/server/
+        cp -a client/dist bundle/client/
+        cp server/prisma/schema.prisma bundle/server/prisma/
+        cp deploy/verify.mjs bundle/deploy/
+        printf '{"branch":"main","commit":"%s","deployedAt":"%s"}\n' "$GITHUB_SHA" "$(date -u +%FT%TZ)" > bundle/client/dist/version.json
+        if find bundle \( -name '.env*' -o -name '*.db' -o -name '*.sqlite' \) -print -quit | grep -q .; then
+          echo 'Refusing to package environment or database files' >&2
+          exit 1
+        fi
+        tar --dereference --hard-dereference -C bundle -czf app.tar.gz .
+    - name: Deploy and verify HTTP health
+      shell: bash
+      env:
+        DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        ADMIN_SESSION_SECRET: ${{ secrets.ADMIN_SESSION_SECRET }}
+        CLINIC_PASSWORD: ${{ secrets.CLINIC_PASSWORD }}
+        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        TELEGRAM_BOT_USERNAME: ${{ secrets.TELEGRAM_BOT_USERNAME }}
+        TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+        OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+        OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}
+        GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
+        GOOGLE_SITE_VERIFICATION: ${{ secrets.GOOGLE_SITE_VERIFICATION }}
+        YANDEX_VERIFICATION: ${{ secrets.YANDEX_VERIFICATION }}
+      run: |
+        set -euo pipefail
+        umask 077
+        ssh_dir=$(mktemp -d "$RUNNER_TEMP/deploy-ssh.XXXXXXXX")
+        trap 'rm -rf -- "$ssh_dir"; rm -f -- app.tar.gz' EXIT
+        printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$ssh_dir/key"
+        printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$ssh_dir/known_hosts"
+        chmod 600 "$ssh_dir/key" "$ssh_dir/known_hosts"
+        cat > "$ssh_dir/deploy.sh" <<'REMOTE_DEPLOY'
+        set -Eeuo pipefail
+        umask 022
+        PROJECT=uzmedguide
+        BASE=/root/landing/uzmedguide
+        DOMAIN=uzmedguide.uz
+        UPSTREAM=uzmedguide
+        PORT_A=3107
+        PORT_B=3207
+        IMAGE=node:22-bookworm-slim
+        ASSETS=client/dist/assets
+        RUNTIME_NAMES=(ADMIN_PASSWORD ADMIN_SESSION_SECRET CLINIC_PASSWORD TELEGRAM_BOT_TOKEN TELEGRAM_BOT_USERNAME TELEGRAM_WEBHOOK_SECRET OPENAI_API_KEY OPENAI_MODEL OPENAI_BASE_URL GROQ_API_KEY GROQ_MODEL GOOGLE_SITE_VERIFICATION YANDEX_VERIFICATION)
+        REQUIRED_NAMES=(ADMIN_PASSWORD ADMIN_SESSION_SECRET CLINIC_PASSWORD)
+        MAX_ARCHIVE=1073741824
+        MAX_EXPANDED=3221225472
+        MAX_FILES=100000
+
+        IFS= read -r release_id
+        IFS= read -r checksum
+        IFS= read -r archive_size
+        [[ "$release_id" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]] || { echo 'Invalid release identity' >&2; exit 1; }
+        [[ "$checksum" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid archive checksum' >&2; exit 1; }
+        [[ "$archive_size" =~ ^[1-9][0-9]{0,9}$ ]] && ((archive_size <= MAX_ARCHIVE)) || { echo 'Invalid archive size' >&2; exit 1; }
+        [[ ! -L "$BASE" && "$(readlink -f "$BASE")" == "$BASE" && ! -L "$BASE/releases" ]] || exit 1
+        for name in "${RUNTIME_NAMES[@]}"; do
+          IFS= read -r encoded
+          ((${#encoded} <= 32768)) || { echo 'Runtime value exceeds limits' >&2; exit 1; }
+          value=$(printf '%s' "$encoded" | base64 --decode)
+          export "$name=$value"
+        done
+        unset encoded value
+        for name in "${REQUIRED_NAMES[@]}"; do
+          [[ -n "${!name-}" ]] || { printf 'Missing GitHub Secret: %s\n' "$name" >&2; exit 1; }
+        done
+
+        [[ ! -L "$BASE/shared" && -f "$BASE/shared/database.sqlite" && ! -L "$BASE/shared/database.sqlite" ]]
+        exec 9>"$BASE/deploy.lock"
+        flock -x 9
+        mkdir -p "$BASE/releases"
+        temporary=$(mktemp -d "$BASE/.deploy.XXXXXXXX")
+        release="$BASE/releases/$release_id"
+        created=0
+        candidate_started=0
+        switched=0
+        committed=0
+        container=''
+
+        cleanup() {
+          result=$?
+          trap - EXIT HUP INT TERM
+          set +e
+          if ((committed == 0)); then
+            if ((switched == 1)); then
+              flock -x 8
+              cp -- "$temporary/previous-upstream.conf" "$BASE/upstream.conf.tmp"
+              mv -f -- "$BASE/upstream.conf.tmp" "$BASE/upstream.conf"
+              if [[ -f "$temporary/previous-current.json" ]]; then
+                cp -- "$temporary/previous-current.json" "$BASE/current.json.tmp"
+                mv -f -- "$BASE/current.json.tmp" "$BASE/current.json"
+              else
+                rm -f -- "$BASE/current.json"
+              fi
+              nginx -t && systemctl reload nginx
+              flock -u 8
+            fi
+            if ((candidate_started == 1)); then docker rm --force "$container" >/dev/null 2>&1; fi
+            if ((created == 1)) && [[ ! -L "$release" && "$(readlink -f "$release")" == "$BASE/releases/$release_id" ]]; then
+              rm -rf --one-file-system -- "$release"
+            fi
+          fi
+          case "$temporary" in "$BASE"/.deploy.*) rm -rf --one-file-system -- "$temporary" ;; esac
+          exit "$result"
+        }
+        trap cleanup EXIT
+        trap 'exit 130' HUP INT TERM
+
+        [[ ! -e "$release" ]] || { echo 'Release already exists; rerun the workflow' >&2; exit 1; }
+        cp -- "$BASE/upstream.conf" "$temporary/previous-upstream.conf"
+        old_port=''
+        if [[ -f "$BASE/current.json" ]]; then
+          cp -- "$BASE/current.json" "$temporary/previous-current.json"
+          old_port=$(sed -nE 's/^[[:space:]]*"port":[[:space:]]*([0-9]+),?[[:space:]]*$/\1/p' "$BASE/current.json")
+          [[ "$old_port" == "$PORT_A" || "$old_port" == "$PORT_B" ]] || { echo 'Invalid current deployment state' >&2; exit 1; }
+        fi
+        port=$PORT_A
+        if [[ "$old_port" == "$PORT_A" ]]; then port=$PORT_B; fi
+        container="landing-$PROJECT-$port"
+
+        head -c "$archive_size" > "$temporary/app.tar.gz"
+        [[ "$(stat -c %s "$temporary/app.tar.gz")" == "$archive_size" ]] || { echo 'Truncated archive' >&2; exit 1; }
+        printf '%s  %s\n' "$checksum" "$temporary/app.tar.gz" | sha256sum --check --status || { echo 'Archive checksum mismatch' >&2; exit 1; }
+        LC_ALL=C tar -tvzf "$temporary/app.tar.gz" --numeric-owner | awk -v max_files="$MAX_FILES" -v max_bytes="$MAX_EXPANDED" '
+          { type=substr($1,1,1); if (type != "-" && type != "d") exit 1;
+            if ($3 !~ /^[0-9]+$/) exit 1;
+            count++; total+=$3; if (count > max_files || total > max_bytes) exit 1; }
+          END { if (count == 0) exit 1; }
+        ' || { echo 'Archive contains unsupported entries or exceeds limits' >&2; exit 1; }
+
+        mkdir -m 0755 -- "$release"
+        created=1
+        # Extract in a container whose only writable host mount is the new release.
+        docker run --rm -i --network none --read-only --cap-drop ALL \
+          --security-opt no-new-privileges:true --entrypoint /bin/tar \
+          --mount "type=bind,src=$release,dst=/release" \
+          nginx:stable-alpine -x -z -o -f - -C /release --no-same-permissions < "$temporary/app.tar.gz"
+        [[ -z "$(find "$release" -type l -print -quit)" ]] || { echo 'Symlinks are not allowed in a release' >&2; exit 1; }
+        [[ -z "$(find "$release" -name '.env*' -print -quit)" ]] || { echo 'Environment files are not allowed in a release' >&2; exit 1; }
+        [[ -f "$release/server/src/main.ts" && -f "$release/client/dist/index.html" ]]
+        [[ -f "$release/server/prisma/schema.prisma" && -f "$release/deploy/verify.mjs" ]]
+        if [[ -f "$temporary/previous-current.json" ]]; then
+          previous=$(sed -nE 's/^[[:space:]]*"release": "([0-9a-f]{40}-[0-9]+-[0-9]+)",?$/\1/p' "$temporary/previous-current.json")
+          [[ "$previous" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]]
+          if ! cmp -s "$BASE/releases/$previous/server/prisma/schema.prisma" "$release/server/prisma/schema.prisma"; then
+            echo 'Database schema changed. Apply a reviewed migration before deployment.' >&2
+            exit 1
+          fi
+        fi
+
+        mkdir -p "$release/$ASSETS"
+        find "$release/$ASSETS" -type f -printf '%P\n' | sort > "$release/assets.list"
+        find "$BASE/releases" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' \
+          | sort -nr | awk -v current="$release_id" '$2 != current && count++ < 2 { print $2 }' > "$temporary/previous-releases"
+        while IFS= read -r previous; do
+          [[ "$previous" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]] || exit 1
+          manifest="$BASE/releases/$previous/assets.list"
+          [[ -f "$manifest" ]] || continue
+          while IFS= read -r asset; do
+            [[ -n "$asset" && "$asset" != /* ]] || { echo 'Invalid retained asset name' >&2; exit 1; }
+            case "/$asset/" in *'/../'*|*'/./'*|'//') exit 1 ;; esac
+            [[ "$asset" != /* ]] || exit 1
+            source="$BASE/releases/$previous/$ASSETS/$asset"
+            target="$release/$ASSETS/$asset"
+            if [[ -f "$source" && ! -L "$source" && ! -e "$target" ]]; then
+              mkdir -p -- "$(dirname "$target")"
+              ln -- "$source" "$target" || cp -p -- "$source" "$target"
+            fi
+          done < "$manifest"
+        done < "$temporary/previous-releases"
+
+        docker rm --force "$container" >/dev/null 2>&1 || true
+        candidate_started=1
+        # Save a consistent SQLite backup, including transactions in the WAL.
+        docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+          --user node --entrypoint node \
+          --mount "type=bind,src=$BASE/shared,dst=/data,readonly" \
+          --mount "type=bind,src=$BASE/backups,dst=/backups" \
+          "$IMAGE" --input-type=module -e '
+            import { DatabaseSync, backup } from "node:sqlite";
+            const db = new DatabaseSync("/data/database.sqlite", { readOnly: true });
+            await backup(db, "/backups/" + process.argv[1] + ".sqlite");
+            db.close();
+          ' "$release_id"
+
+        command=(docker run --detach --name "$container" --restart unless-stopped --init
+          --network host --user node --entrypoint node --workdir /release/server
+          --cpus 0.75 --memory 768m --security-opt no-new-privileges:true --cap-drop ALL
+          --read-only --tmpfs /tmp:rw,nosuid,size=128m --log-opt max-size=10m --log-opt max-file=3
+          --mount "type=bind,src=$release,dst=/release,readonly"
+          --mount "type=bind,src=$BASE/shared,dst=/data"
+          --env NODE_ENV=production --env HOST=127.0.0.1 --env "PORT=$port"
+          --env "SITE_URL=https://$DOMAIN" --env "CLIENT_ORIGIN=https://$DOMAIN"
+          --env DATABASE_URL=file:/data/database.sqlite --env UPLOADS_DIR=/data/uploads)
+        for name in "${RUNTIME_NAMES[@]}"; do command+=(--env "$name"); done
+        command+=("$IMAGE" --import tsx src/main.ts)
+        "${command[@]}"
+        healthy=0
+        for ((attempt=0; attempt<30; attempt++)); do
+          if docker exec "$container" node /release/deploy/verify.mjs "http://127.0.0.1:$port" "${release_id%%-*}"; then
+            healthy=1
+            break
+          fi
+          sleep 2
+        done
+        if ((healthy != 1)); then
+          docker inspect --format 'Candidate exit code: {{.State.ExitCode}}; status: {{.State.Status}}' "$container" >&2 || true
+          echo 'Candidate failed its HTTP health check' >&2
+          exit 1
+        fi
+
+        exec 8>"$BASE/../nginx.lock"
+        flock -x 8
+        printf 'upstream %s { server 127.0.0.1:%s; keepalive 16; }\n' "$UPSTREAM" "$port" > "$temporary/upstream.conf"
+        mv -f -- "$temporary/upstream.conf" "$BASE/upstream.conf"
+        switched=1
+        nginx -t
+        systemctl reload nginx
+        docker exec "$container" node /release/deploy/verify.mjs "https://$DOMAIN" "${release_id%%-*}"
+        printf '{\n  "release": "%s",\n  "container": "%s",\n  "image": "%s",\n  "port": %s,\n  "deployed_at": "%s"\n}\n' \
+          "$release_id" "$container" "$IMAGE" "$port" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$temporary/current.json"
+        mv -f -- "$temporary/current.json" "$BASE/current.json"
+        committed=1
+        flock -u 8
+
+        if [[ -n "$old_port" ]]; then
+          sleep 3
+          docker stop --time 20 "landing-$PROJECT-$old_port" >/dev/null 2>&1 || true
+          docker rm "landing-$PROJECT-$old_port" >/dev/null 2>&1 || true
+        fi
+        find "$BASE/releases" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' \
+          | sort -nr | awk 'NR > 3 { print $2 }' > "$temporary/expired-releases"
+        while IFS= read -r expired; do
+          [[ "$expired" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ && "$expired" != "$release_id" ]] || exit 1
+          stale="$BASE/releases/$expired"
+          [[ ! -L "$stale" && "$(readlink -f "$stale")" == "$BASE/releases/$expired" ]] || exit 1
+          docker image rm "landing-$PROJECT:$expired" >/dev/null 2>&1 || true
+          rm -rf --one-file-system -- "$stale"
+        done < "$temporary/expired-releases"
+        find "$BASE/backups" -maxdepth 1 -type f -printf '%T@ %f\n' | sort -nr | awk 'NR > 7 { print $2 }' > "$temporary/expired-backups"
+        while IFS= read -r backup; do
+          [[ "$backup" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+\.sqlite$ ]] || continue
+          rm -f -- "$BASE/backups/$backup"
+        done < "$temporary/expired-backups"
+        printf 'Deployed %s: %s; HTTP health check passed\n' "$PROJECT" "$release_id"
+        REMOTE_DEPLOY
+        release_id="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+        checksum=$(sha256sum app.tar.gz)
+        archive_size=$(stat -c %s app.tar.gz)
+        {
+          base64 -w 0 "$ssh_dir/deploy.sh"
+          printf '\n%s\n%s\n%s\n' "$release_id" "${checksum%% *}" "$archive_size"
+          for name in ADMIN_PASSWORD ADMIN_SESSION_SECRET CLINIC_PASSWORD TELEGRAM_BOT_TOKEN TELEGRAM_BOT_USERNAME TELEGRAM_WEBHOOK_SECRET OPENAI_API_KEY OPENAI_MODEL OPENAI_BASE_URL GROQ_API_KEY GROQ_MODEL GOOGLE_SITE_VERIFICATION YANDEX_VERIFICATION; do
+            printf '%s' "${!name-}" | base64 -w 0
+            printf '\n'
+          done
+          cat app.tar.gz
+        } | ssh -T -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+          -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
+          -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+          "$DEPLOY_USER@$DEPLOY_HOST" deploy

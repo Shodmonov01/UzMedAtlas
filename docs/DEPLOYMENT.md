@@ -1,44 +1,31 @@
 # Production deployment
 
-`main` is the production branch. The version before the navy/mint redesign is
-preserved on GitHub as `codex/legacy-v1-before-redesign` (commit `d1acd39`).
+The Deploy production workflow deploys pushes to main. It can also be run
+manually from the Actions tab. GitHub Actions tests and builds the React client
+and Fastify API and sends one release archive over SSH.
 
-The existing application user checks GitHub every minute using cron. There are
-no SSH passwords or GitHub tokens in these scripts. Git uses the server's existing
-repository access; systemd restarts use the existing restricted sudo permission.
+The server keeps releases under /root/landing/uzmedguide/releases. SQLite and
+uploads are under shared, and deploy snapshots are under backups. Deployment
+checks the database schema against the previous release, creates an online
+SQLite backup, tests the candidate, and switches Nginx to the healthy container.
+If a check fails after the switch, Nginx returns to the previous container.
+Database backups are restored only as a deliberate recovery operation.
+Changes to the Prisma schema require a reviewed migration before deployment.
+The currently deployed commit is visible at https://uzmedguide.uz/version.json.
 
-`deploy/install.sh` installs `deploy/watch-main.sh` as
-`~/uzmedatlas-bin/autodeploy-main.sh`. It preserves other cron jobs. The watcher
-fetches only `main`, holds a lock against simultaneous runs, and executes the
-deployment script from the exact fetched commit. An unchanged commit does nothing.
-Failures retry after five minutes; a new commit is attempted on the next check.
+The workflow uses these GitHub Actions secrets:
 
-Each release is built separately under `~/uzmedatlas-autodeploy/releases/` with
-locked dependencies, Prisma generation, frontend/backend tests and both builds.
-A private candidate server checks API, catalog and bundles before activation;
-it does not start the Telegram delivery worker. Activation switches one symlink
-and restarts `uzmedatlas.service`. The same checks then run locally and over HTTPS.
-Any failed activation switches back to the previous release and restarts it.
+- DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS for SSH.
+- ADMIN_PASSWORD, ADMIN_SESSION_SECRET and CLINIC_PASSWORD for production auth.
+- TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME and TELEGRAM_WEBHOOK_SECRET if
+  Telegram is enabled. Use https://uzmedguide.uz/api/telegram/webhook for the
+  webhook and connect notification recipients through the cabinet.
+- OPENAI_API_KEY, OPENAI_MODEL and OPENAI_BASE_URL for the optional checker
+  provider. The checker uses local matching without a configured provider.
+- GROQ_API_KEY and GROQ_MODEL for optional clinic brief extraction.
+- GOOGLE_SITE_VERIFICATION, YANDEX_VERIFICATION and VITE_YANDEX_MAPS_API_KEY
+  when the corresponding integration is needed.
 
-`.env`, uploads, clinic media and SQLite remain shared between releases. A consistent
-SQLite backup is made before activation. Production is never seeded and deployment
-never runs `prisma db push`. Schema changes stop deployment until a reviewed migration
-has been applied and the currently deployed schema baseline has been updated.
-Database backups are for deliberate recovery; rollback never replaces live data.
-Older hashed frontend bundles remain available for already-open browser sessions.
-
-Operational commands (as `rakhimovd`):
-
-```sh
-cat ~/uzmedatlas-autodeploy/status.json
-tail -100 ~/uzmedatlas-autodeploy/deploy.log
-bash ~/uzmedatlas-bin/autodeploy-main.sh --force
-crontab -l
-```
-
-The deployed commit is public at `https://uzmedguide.uz/version.json`.
-Previous release paths are recorded in each backup's `previous-release` file.
-The initial `legacy-*` directory holds shared data and must be retained.
-The latest three built releases and seven database backups are retained; the
-current release, immediate rollback target and initial legacy data are preserved.
-Logs rotate after 5 MB. Monitor disk space if the database or media grows.
+Run Deploy production after changing a secret. A production admin password
+change takes effect on the next release. The database retains the separate
+password hashes for clinic accounts.
