@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { askConfirm } from "@/shared/ui/Modal";
 import { FirstAidKit, PencilSimple, Trash } from "@phosphor-icons/react";
 import type { CabinetEquipment } from "@/shared/api/cabinet";
 import { addBranchEquipment, deleteBranchEquipment, updateBranchEquipment, uploadCabinetFile } from "@/shared/api/cabinet";
@@ -116,7 +117,7 @@ export function BranchEquipmentPanel({ clinicId, branchId, equipment, locked, on
                       className="ce-icon-btn is-danger"
                       aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })}
                       onClick={async () => {
-                        if (!window.confirm(t({ uz: "Jihozni oʻchirasizmi?", ru: "Удалить оборудование?", en: "Delete this equipment?" }))) return;
+                        if (!(await askConfirm({ title: t({ uz: "Jihozni oʻchirasizmi?", ru: "Удалить оборудование?", en: "Delete this equipment?" }), text: t({ uz: "Buni qaytarib boʻlmaydi.", ru: "Вернуть будет нельзя.", en: "This cannot be undone." }), confirm: t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" }), tone: "danger" }))) return;
                         setError(null);
                         try {
                           await deleteBranchEquipment(clinicId, branchId, item.id);

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { askConfirm } from "@/shared/ui/Modal";
 import { CheckCircle, Info, PencilSimple } from "@phosphor-icons/react";
 import { useLang } from "@/shared/i18n/lang";
 
@@ -52,8 +53,8 @@ export function useEditGate(clinic: { id: string; status: string } | undefined):
             <button
               type="button"
               className="cab-btn"
-              onClick={() => {
-                if (!window.confirm(t({ uz: "Tahrirlashni boshlaysizmi? Saqlangan oʻzgarish sahifani tekshiruvgacha saytdan oladi.", ru: "Начать правки? Сохранённое изменение уберёт страницу с сайта до проверки.", en: "Start editing? A saved change takes the page off the site until it is reviewed." }))) return;
+              onClick={async () => {
+                if (!(await askConfirm({ title: t({ uz: "Tahrirlashni boshlaysizmi?", ru: "Начать правки?", en: "Start editing?" }), text: t({ uz: "Birinchi saqlashdan keyin sahifa saytdan vaqtincha olinadi va moderator tasdiqlagach qaytadi.", ru: "После первого сохранения страница временно уйдёт с сайта и вернётся, когда модератор её одобрит.", en: "After the first save the page leaves the site for a while and returns once a moderator approves it." }), confirm: t({ uz: "Boshlash", ru: "Начать", en: "Start" }) }))) return;
                 try {
                   sessionStorage.setItem(key(clinic.id), "1");
                 } catch {

@@ -1,0 +1,39 @@
+/* ===== Windows over the page (shared/ui/Modal): a question, a short form, a whole record on the right ===== */
+html.has-modal { overflow: hidden; padding-right: var(--scrollbar, 0px); }
+.md { max-width: none; max-height: none; border: 0; background: transparent; color: var(--ink); outline: none; }
+.md:focus-visible { outline: none; }
+.md::backdrop { background: #0b2a3d73; animation: md-fade .2s ease-out; }
+.md-box { display: flex; flex-direction: column; min-height: 0; max-height: inherit; background: white; }
+.md-head { display: flex; flex-shrink: 0; align-items: flex-start; gap: 14px; padding: 24px 24px 0; }
+.md-icon { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: #e5f3fa; color: var(--primary); }
+.md-icon.is-danger { background: var(--danger-soft); color: #d63939; }
+.md-head-text { flex: 1; min-width: 0; padding-top: 9px; }
+.md-head h2 { color: var(--ink); font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.md-text { margin-top: 6px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.md-close { display: grid; flex-shrink: 0; place-items: center; width: 40px; height: 40px; margin: 2px -8px 0 0; border-radius: 999px; color: var(--muted); cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.md-close:hover { background: var(--paper); color: var(--ink); }
+.md :is(.md-close, .cab-btn):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.md-body { display: grid; align-content: start; gap: 16px; min-height: 0; padding: 20px 24px 0; overflow-y: auto; overscroll-behavior: contain; }
+.md-foot { display: flex; flex-shrink: 0; justify-content: flex-end; gap: 8px; padding: 24px; }
+.md-body:last-child { padding-bottom: 24px; }
+.cab-btn.is-red { background: #d63939; box-shadow: none; color: white; }
+.cab-btn.is-red:hover:not(:disabled) { background: #b92c2c; box-shadow: none; }
+
+.md.is-center { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin: auto; overflow: hidden; border-radius: 24px; box-shadow: 0 32px 64px -24px #0b2a3d80; animation: md-pop .24s var(--ease-out); }
+.md.is-side { width: min(520px, 100vw); height: 100dvh; margin: 0 0 0 auto; overflow: hidden; animation: md-slide .32s var(--ease-out); }
+.md.is-side .md-box { height: 100%; background: var(--paper); }
+.md.is-side .md-head { padding-bottom: 18px; background: white; box-shadow: 0 1px 0 var(--line); }
+.md.is-side .md-body { flex: 1; gap: 12px; padding: 16px; }
+
+@media (max-width: 639px) {
+  .md.is-center { width: 100%; max-height: 90dvh; margin: auto 0 0; border-radius: 24px 24px 0 0; animation-name: md-rise; }
+  .md-head { padding: 20px 20px 0; }
+  .md-body { padding: 16px 20px 0; }
+  .md-foot { padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); }
+  .md-foot .cab-btn { flex: 1 1 0; height: 48px; min-width: 0; padding: 0 12px; }
+}
+@keyframes md-fade { from { opacity: 0; } }
+@keyframes md-pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes md-rise { from { transform: translateY(100%); } }
+@keyframes md-slide { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .md, .md::backdrop { animation: none !important; } }

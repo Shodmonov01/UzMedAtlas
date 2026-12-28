@@ -1,4 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { ConfirmHost } from "@/shared/ui/Modal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowSquareOut, ChatsCircle, House, Lightning, MapPin, PencilSimple, ShieldCheck, SignOut, Tray } from "@phosphor-icons/react";
@@ -103,6 +104,7 @@ export function CabinetShell({ children }: { children: ReactNode }) {
           {sections("bar")}
         </nav>
       ) : null}
+      <ConfirmHost cancelLabel={t({ uz: "Bekor qilish", ru: "Отмена", en: "Cancel" })} closeLabel={t({ uz: "Yopish", ru: "Закрыть", en: "Close" })} />
     </div>
   );
 }

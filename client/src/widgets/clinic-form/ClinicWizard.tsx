@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { askConfirm } from "@/shared/ui/Modal";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   DotsSixVertical,
@@ -481,9 +482,7 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
                   nameEn: val(fd, "nameEn") || nameRu,
                   shortName: opt(fd, "shortName"),
                   foundedYear: fd.get("foundedYear") ? Number(fd.get("foundedYear")) : null,
-                  slug: val(fd, "slug") || undefined,
                   city: normalizeCity(val(fd, "city")),
-                  coverColor: String(fd.get("coverColor") || clinic.coverColor),
                   logoUrl: logoUrl || null,
                   addressRu: clinic.addressRu,
                   addressEn: clinic.addressEn,
@@ -528,20 +527,6 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
                 />
                 <span className="ws-field-hint">{t({ uz: "PNG, JPG, WEBP yoki SVG, 2 MB gacha. Tanlashingiz bilan saqlanadi.", ru: "PNG, JPG, WEBP или SVG до 2 МБ. Сохраняется сразу.", en: "PNG, JPG, WEBP or SVG up to 2 MB. Saved at once." })}</span>
               </div>
-              <details className="ce-more">
-                <summary>
-                  {t({ uz: "Qoʻshimcha sozlamalar", ru: "Дополнительные настройки", en: "More settings" })}
-                  <CaretDown size={16} />
-                </summary>
-                <div className="ce-grid">
-                  <F label={t({ uz: "Sahifa manzili", ru: "Адрес страницы", en: "Page address" })} hint={t({ uz: "uzmedguide.uz/clinics/… — lotin harflari, raqam va chiziqcha", ru: "uzmedguide.uz/clinics/… — латиница, цифры и дефис", en: "uzmedguide.uz/clinics/… — Latin letters, digits and hyphens" })}>
-                    {input("slug", clinic.slug)}
-                  </F>
-                  <F label={t({ uz: "Sahifa rangi", ru: "Цвет страницы", en: "Page colour" })}>
-                    <input name="coverColor" type="color" className="field ce-color" defaultValue={clinic.coverColor || "#1570ef"} disabled={locked} />
-                  </F>
-                </div>
-              </details>
               {saveBar()}
             </form>
           </>
@@ -838,7 +823,7 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
                           className="ce-icon-btn is-danger"
                           aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })}
                           onClick={async () => {
-                            if (!window.confirm(t({ uz: "Shifokorni oʻchirasizmi?", ru: "Удалить врача?", en: "Delete this doctor?" }))) return;
+                            if (!(await askConfirm({ title: t({ uz: "Shifokorni oʻchirasizmi?", ru: "Удалить врача?", en: "Delete this doctor?" }), text: t({ uz: "Buni qaytarib boʻlmaydi.", ru: "Вернуть будет нельзя.", en: "This cannot be undone." }), confirm: t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" }), tone: "danger" }))) return;
                             await act(() => deleteClinicDoctor(clinic.id, d.id), { uz: "Oʻchirildi", ru: "Удалено", en: "Deleted" });
                           }}
                         >
@@ -1382,8 +1367,8 @@ export function ClinicWizard({ clinic, specialties, locked, onSaved, initialSect
                             target.value = "";
                           }} />
                         </label>
-                        <button type="button" className="is-danger" title={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} onClick={() => {
-                          if (!window.confirm(t({ uz: "Rasmni oʻchirasizmi?", ru: "Удалить фото?", en: "Delete this photo?" }))) return;
+                        <button type="button" className="is-danger" title={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} onClick={async () => {
+                          if (!(await askConfirm({ title: t({ uz: "Rasmni oʻchirasizmi?", ru: "Удалить фото?", en: "Delete this photo?" }), text: t({ uz: "Buni qaytarib boʻlmaydi.", ru: "Вернуть будет нельзя.", en: "This cannot be undone." }), confirm: t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" }), tone: "danger" }))) return;
                           void act(() => deleteClinicPhoto(clinic.id, photo.id));
                         }}>
                           <Trash size={16} />

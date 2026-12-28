@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { askConfirm } from "@/shared/ui/Modal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState, useEffect, type ReactNode } from "react";
 import {
@@ -350,8 +351,8 @@ function EditBranchPage() {
                               target.value = "";
                             }} />
                           </label>
-                          <button type="button" className="is-danger" aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} title={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} onClick={() => {
-                            if (!window.confirm(t({ uz: "Rasmni oʻchirasizmi?", ru: "Удалить фото?", en: "Delete this photo?" }))) return;
+                          <button type="button" className="is-danger" aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} title={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })} onClick={async () => {
+                            if (!(await askConfirm({ title: t({ uz: "Rasmni oʻchirasizmi?", ru: "Удалить фото?", en: "Delete this photo?" }), text: t({ uz: "Buni qaytarib boʻlmaydi.", ru: "Вернуть будет нельзя.", en: "This cannot be undone." }), confirm: t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" }), tone: "danger" }))) return;
                             void act(() => deleteBranchPhoto(id, branchId, photo.id));
                           }}>
                             <Trash size={16} />

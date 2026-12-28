@@ -75,9 +75,6 @@ export function PhotoCarousel({ photos, className = "" }: Props) {
           ))}
         </div>
 
-        {photos.length > 1 ? (
-          <p className="mt-2 text-xs text-muted">{photos.length} photos</p>
-        ) : null}
       </div>
 
       <PhotoLightbox photos={photos} index={lightboxIndex} onIndexChange={setLightboxIndex} />

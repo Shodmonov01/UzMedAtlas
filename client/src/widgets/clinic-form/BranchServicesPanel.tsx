@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { askConfirm } from "@/shared/ui/Modal";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
 import type { CabinetService } from "@/shared/api/cabinet";
 import { addBranchService, deleteBranchService, updateBranchService } from "@/shared/api/cabinet";
@@ -142,7 +143,7 @@ export function BranchServicesPanel({ clinicId, branchId, services, specialties,
                       className="ce-icon-btn is-danger"
                       aria-label={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })}
                       onClick={async () => {
-                        if (!window.confirm(t({ uz: "Xizmatni oʻchirasizmi?", ru: "Удалить услугу?", en: "Delete this service?" }))) return;
+                        if (!(await askConfirm({ title: t({ uz: "Xizmatni oʻchirasizmi?", ru: "Удалить услугу?", en: "Delete this service?" }), text: t({ uz: "Buni qaytarib boʻlmaydi.", ru: "Вернуть будет нельзя.", en: "This cannot be undone." }), confirm: t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" }), tone: "danger" }))) return;
                         setError(null);
                         try {
                           await deleteBranchService(clinicId, branchId, service.id);

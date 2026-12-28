@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { telegramStatus, telegramInvite, telegramDisconnect, type Invite } from "@/shared/api/telegram";
 import { createClinicCabinetInvite, fetchClinicCabinetAccess } from "@/shared/api/cabinet";
+import { askConfirm } from "@/shared/ui/Modal";
 import { WsIcon } from "@/widgets/workspace/Workspace";
 
 /** The Telegram mark in a small ink disc, at the head of the panels below. */
 function TelegramMark() {
   return (
-    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-paper text-ink">
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-paper text-ink">
       <WsIcon name="send" size={20} />
     </span>
   );
@@ -22,13 +23,13 @@ export function InvitationLink({ invite }: { invite: Invite }) {
       </p>
       <input aria-label="Ссылка приглашения" className="field" readOnly value={invite.url} onFocus={(e) => e.target.select()} />
       <div className="flex flex-wrap gap-2">
-        <a href={invite.url} target="_blank" rel="noreferrer" className="ws-pill is-ink">
+        <a href={invite.url} target="_blank" rel="noreferrer" className="cab-btn is-ink">
           Открыть бота
           <WsIcon name="external" size={14} />
         </a>
         <button
           type="button"
-          className="ws-pill"
+          className="cab-btn"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(invite.url);
@@ -53,6 +54,16 @@ export function TelegramPanel({ clinicId }: { clinicId?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function act(action: "invite" | "disconnect") {
+    if (
+      action === "disconnect" &&
+      !(await askConfirm({
+        title: "Отключить Telegram?",
+        text: clinicId ? "Владелец перестанет получать уведомления, а выданные приглашения перестанут работать." : "Вы перестанете получать уведомления, а выданные приглашения перестанут работать.",
+        confirm: "Отключить",
+        tone: "danger",
+      }))
+    )
+      return;
     setBusy(true);
     setError(null);
     try {
@@ -70,11 +81,11 @@ export function TelegramPanel({ clinicId }: { clinicId?: string }) {
   }
   const connection = status.data?.connection;
   return (
-    <section className="ws-card is-pad space-y-4">
+    <section className="lx-card dk-card space-y-4">
       <div className="flex items-start gap-4">
         <TelegramMark />
         <div className="min-w-0 flex-1">
-          <h2 className="ws-card-title">{clinicId ? "Бот для владельца клиники" : "Мои уведомления в Telegram"}</h2>
+          <h2 className="lx-card-title">{clinicId ? "Бот для владельца клиники" : "Мои уведомления в Telegram"}</h2>
           <p className="ws-card-text">
             {clinicId
               ? "Создайте приглашение и передайте его владельцу. Он получит уведомления только по этой клинике."
@@ -82,7 +93,7 @@ export function TelegramPanel({ clinicId }: { clinicId?: string }) {
           </p>
         </div>
         {status.data ? (
-          <span className={`ws-status ${connection?.active ? "is-published" : "is-draft"}`}>{connection?.active ? "Подключён" : "Не подключён"}</span>
+          <span className={`lx-state ${connection?.active ? "is-on" : "is-off"}`}>{connection?.active ? "Подключён" : "Не подключён"}</span>
         ) : null}
       </div>
       {status.isLoading ? <p className="text-sm text-muted">Проверяем подключение…</p> : null}
@@ -97,12 +108,12 @@ export function TelegramPanel({ clinicId }: { clinicId?: string }) {
           ) : null}
           {status.data.configured ? (
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy} onClick={() => void act("invite")} className="ws-pill is-ink">
+              <button type="button" disabled={busy} onClick={() => void act("invite")} className="cab-btn is-ink">
                 {connection?.active ? "Новое приглашение" : clinicId ? "Пригласить владельца" : "Подключить бота"}
               </button>
               {connection?.active || invite ? (
-                <button type="button" disabled={busy} onClick={() => void act("disconnect")} className="ws-pill is-danger">
-                  Отозвать подключение и приглашения
+                <button type="button" disabled={busy} onClick={() => void act("disconnect")} className="cab-btn is-quiet-red">
+                  Отключить
                 </button>
               ) : null}
             </div>
@@ -132,18 +143,18 @@ export function CabinetAccessPanel({ clinicId }: { clinicId: string }) {
   const owner = access.data?.owner;
   const shared = Boolean(owner && owner.clinicCount > 1);
   return (
-    <section className="ws-card is-pad space-y-4">
+    <section className="lx-card dk-card space-y-4">
       <div className="flex items-start gap-4">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-paper text-ink">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-paper text-ink">
           <WsIcon name="user" size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="ws-card-title">Кабинет клиники</h2>
+          <h2 className="lx-card-title">Кабинет клиники</h2>
           <p className="ws-card-text">
             Ссылка для клиники: она сама придумает email и пароль, клиника перейдёт в её аккаунт вместе со всеми заявками.
           </p>
         </div>
-        {access.data ? <span className={`ws-status ${shared || !owner ? "is-moderation" : "is-published"}`}>{shared || !owner ? "Нет своего входа" : "Свой вход"}</span> : null}
+        {access.data ? <span className={`lx-state ${shared || !owner ? "is-moderation" : "is-on"}`}>{shared || !owner ? "Нет своего входа" : "Свой вход"}</span> : null}
       </div>
       {access.isLoading ? <p className="text-sm text-muted">Проверяем…</p> : null}
       {owner ? (
@@ -157,7 +168,7 @@ export function CabinetAccessPanel({ clinicId }: { clinicId: string }) {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="ws-pill is-ink"
+          className="cab-btn is-ink"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -190,7 +201,7 @@ export function CabinetAccessPanel({ clinicId }: { clinicId: string }) {
           <input aria-label="Ссылка для клиники" className="field" readOnly value={link.url} onFocus={(e) => e.target.select()} />
           <button
             type="button"
-            className="ws-pill"
+            className="cab-btn"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(link.url);

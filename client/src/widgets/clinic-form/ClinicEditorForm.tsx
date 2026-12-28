@@ -146,7 +146,6 @@ export function ClinicEditorForm({
       : (initial?.specialties?.map((s) => s.id).filter(Boolean) as string[]) || [],
   );
   const [customSpecialties, setCustomSpecialties] = useState<{ nameRu: string; nameEn: string }[]>([]);
-  const [coverColor, setCoverColor] = useState(initial?.coverColor || "#1570ef");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -171,7 +170,6 @@ export function ClinicEditorForm({
     const payload: ClinicFormPayload = {
       nameRu: String(fd.get("nameRu") || ""),
       nameEn: String(fd.get("nameEn") || ""),
-      slug: String(fd.get("slug") || "") || undefined,
           city: normalizeCity(String(fd.get("city") || "tashkent")),
       addressRu: String(fd.get("addressRu") || ""),
       addressEn: String(fd.get("addressEn") || ""),
@@ -184,7 +182,6 @@ export function ClinicEditorForm({
       website: String(fd.get("website") || "") || null,
       whatsapp: String(fd.get("whatsapp") || "") || null,
       telegram: String(fd.get("telegram") || "") || null,
-      coverColor,
       coordinatorName: String(fd.get("coordinatorName") || "") || null,
       responseHours: Number(fd.get("responseHours") || 24),
       languages,
@@ -255,33 +252,6 @@ export function ClinicEditorForm({
           <Field label="City" required>
             <input name="city" list="clinic-city-options" required minLength={2} maxLength={80} className="field" value={city} onChange={(event) => setCity(event.target.value)} disabled={locked} />
             <datalist id="clinic-city-options">{CITY_OPTIONS.map((city) => <option key={city.value} value={city.label} />)}</datalist>
-          </Field>
-          <Field label="Page address" hint="optional">
-            <input
-              name="slug"
-              minLength={2}
-              maxLength={80}
-              className="field"
-              defaultValue={initial?.slug}
-              disabled={locked}
-              placeholder="generated automatically"
-            />
-          </Field>
-          <Field label="Cover colour" className="md:col-span-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <input
-                type="color"
-                className="h-12 w-16 cursor-pointer overflow-hidden rounded-xl border border-line bg-white p-1"
-                value={coverColor}
-                disabled={locked}
-                onChange={(e) => setCoverColor(e.target.value)}
-              />
-              <div
-                className="h-12 min-w-[140px] flex-1 rounded-xl border border-line"
-                style={{ background: `linear-gradient(135deg, ${coverColor}, #1849a9)` }}
-              />
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">{coverColor}</span>
-            </div>
           </Field>
         </div>
       </Section>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { askConfirm } from "@/shared/ui/Modal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import axios from "axios";
@@ -80,7 +81,7 @@ function EditClinicPage() {
     setMessage(null);
     setIssues([]);
     try {
-      if (!window.confirm(t({ uz: "Profil moderatorga tekshiruvga yuboriladi. Davom etamizmi?", ru: "Профиль уйдёт модератору на проверку. Продолжить?", en: "The profile goes to a moderator for review. Continue?" }))) return;
+      if (!(await askConfirm({ title: t({ uz: "Profilni tekshiruvga yuborasizmi?", ru: "Отправить профиль на проверку?", en: "Send the profile for review?" }), text: t({ uz: "Tekshiruv tugaguncha uni oʻzgartirib boʻlmaydi.", ru: "Пока идёт проверка, править его нельзя.", en: "It cannot be changed while it is reviewed." }), confirm: t({ uz: "Yuborish", ru: "Отправить", en: "Send" }) }))) return;
       await submitCabinetClinic(id);
       await qc.invalidateQueries({ queryKey: ["cabinet-clinic", id] });
       await qc.invalidateQueries({ queryKey: ["cabinet-clinics"] });

@@ -1,0 +1,106 @@
+/* ===== Moderation desk: the cabinet's look (lx-, ce-, cab-) in the frame with a sidebar ===== */
+.ws.is-desk { grid-template-columns: 256px minmax(0, 1fr); }
+.ws.is-desk .ws-main-inner { max-width: 1360px; }
+.ws.is-desk .ws-side { gap: 28px; }
+.ws.is-desk .ws-toast > span { background: var(--accent-deep); }
+.ws.is-desk .ws-toast.is-error > span { background: white; }
+.ws-nav a > b { display: grid; place-items: center; min-width: 22px; height: 22px; margin-left: auto; padding: 0 7px; border-radius: 999px; background: var(--primary); color: white; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ws-nav a.is-active > b { background: white; color: var(--ink); }
+@media (max-width: 1023.98px) { .ws.is-desk { grid-template-columns: minmax(0, 1fr); } }
+
+/* Tables of the desk. */
+.lx-table.is-leads th.is-who { width: 25%; }
+.lx-table.is-leads th.is-clinic { width: 22%; }
+.lx-table.is-queue th.is-who { width: auto; }
+.lx-table.is-queue th.is-num { width: 110px; }
+.lx-table.is-queue th.is-when { width: 150px; }
+.lx-table.is-queue th.is-state { width: 176px; }
+.lx-table.is-queue th.is-act { width: 74px; }
+.lx-table.is-team th.is-who { width: auto; }
+.lx-table.is-team th.is-way { width: 170px; }
+.lx-table.is-team th.is-state { width: 130px; }
+.lx-table.is-team th.is-act { width: 176px; }
+.lx-table.is-team .lx-row { cursor: default; }
+.lx-table.is-team .lx-row:hover td { background: none; }
+.lx-table td.is-clinic { overflow: hidden; color: var(--ink); font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.lx-row.is-off .lx-who { opacity: .55; }
+.lx-round:disabled { cursor: not-allowed; opacity: .5; }
+.lx-round:focus-visible, .lx-pills button:focus-visible, .lx-stat:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.lx-logo { flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; }
+.lx-state.is-moderation { color: #b07800; }
+.lx-state.is-needs_changes, .lx-state.is-failed { color: #d63939; }
+.lx-state.is-approved { color: var(--primary); }
+.lx-state.is-published, .lx-state.is-on, .lx-state.is-sent { color: var(--accent-deep); }
+.lx-state.is-draft, .lx-state.is-off, .lx-state.is-cancelled { color: #7a8f9b; }
+.lx-state.is-pending { color: #b07800; }
+.lx-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lx-board-head .lx-tools { flex: 1 1 auto; justify-content: flex-end; }
+.lx-stats.is-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.lx-stats.is-five .lx-stat strong { font-size: clamp(28px, 2.4vw, 38px); }
+.lx-note { padding: 12px 16px 6px; color: var(--muted); font-size: 13px; }
+
+/* A clinic under review: the sections on the left, the decision always in view on the right. */
+.md-tabs { display: flex; gap: 4px; max-width: 100%; padding: 4px; overflow-x: auto; justify-self: start; border-radius: 999px; background: white; box-shadow: 0 1px 2px #0b2a3d0a, 0 12px 32px -22px #0b2a3d33; scrollbar-width: none; }
+.md-tabs::-webkit-scrollbar { display: none; }
+.md-tabs button { display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 999px; color: #4f6878; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.md-tabs button:hover { background: var(--paper); color: var(--ink); }
+.md-tabs button.is-active { background: var(--ink); color: white; }
+.md-tabs button span { opacity: .65; }
+.dk { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 20px; }
+.dk-main { display: grid; gap: 16px; min-width: 0; }
+.dk-side { position: sticky; top: 24px; display: grid; gap: 16px; max-height: calc(100svh - 48px); overflow-y: auto; border-radius: 24px; scrollbar-width: thin; }
+.dk-card { padding: 22px; }
+.dk-decision h2 { margin-top: 10px; color: var(--ink); font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
+.dk-decision p { margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.dk-actions { display: grid; gap: 8px; margin-top: 18px; }
+.dk-actions .cab-btn { width: 100%; height: 48px; }
+.cab-btn.is-quiet-red { color: #d63939; }
+.cab-btn.is-quiet-red:hover:not(:disabled) { background: var(--danger-soft); box-shadow: inset 0 0 0 1px #f0b4b4; }
+.dk-check-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dk-check-head span { color: var(--muted); font-size: 13px; font-weight: 600; }
+.dk-card .ws-checks { gap: 10px; }
+.dk-card .ws-checks li.is-optional { color: var(--muted); font-weight: 500; }
+.dk-card .ws-checks li.is-optional > span { background: var(--paper); color: #9fb2bc; }
+.dk-check-more { margin-top: 18px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.dk-access { display: grid; gap: 16px; }
+
+/* Reasons to pick when a clinic is sent back. */
+.dk-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.dk-reasons button { height: 34px; padding: 0 13px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; font-weight: 600; cursor: pointer; transition: box-shadow .2s ease; }
+.dk-reasons button:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+
+/* The request in the panel on the right. */
+.md.is-side .lx-card { padding: 20px; }
+.lx-save { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.lx-save small { color: var(--muted); font-size: 13px; }
+.lx-card .lx-text { margin-top: 12px; min-height: 104px; }
+.dk-secret { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 18px; border-radius: 18px; background: var(--paper); }
+.dk-secret > div { flex: 1; min-width: 0; }
+.dk-secret small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+.dk-secret b { display: block; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
+
+@media (max-width: 1199.98px) {
+  .dk { grid-template-columns: minmax(0, 1fr); }
+  .dk-side { position: static; order: -1; max-height: none; overflow: visible; }
+  .lx-stats.is-five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .lx-stats.is-five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lx-board-head .lx-tools { justify-content: flex-start; }
+  .lx-table.is-leads td.is-clinic { grid-area: way; padding-left: 52px; color: var(--muted); font-size: 13px; }
+  .lx-table.is-leads td.is-way { display: none; }
+  .lx-table.is-queue .lx-row { grid-template-areas: "who act" "state when"; }
+  .lx-table.is-queue td.is-num { display: none; }
+  .lx-table.is-queue td.is-act { grid-area: act; }
+  .lx-table.is-queue td.is-state { padding-left: 56px; }
+  .lx-table.is-team .lx-row { grid-template-areas: "who state" "way act"; }
+  .lx-table.is-team td.is-act { grid-area: act; }
+}
+
+/* Access cards: the state drops under the text instead of squeezing it on phones. */
+@media (max-width: 639px) {
+  .dk-card > .flex:first-child { flex-wrap: wrap; }
+  .dk-card > .flex:first-child > .flex-1 { flex-basis: calc(100% - 60px); }
+}
+/* Phones: the top bar keeps its height and a short page starts right under it. */
+@media (max-width: 1023.98px) { .ws.is-desk { grid-template-rows: auto minmax(0, 1fr); } }

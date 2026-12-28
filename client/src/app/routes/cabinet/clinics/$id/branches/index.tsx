@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { askConfirm } from "@/shared/ui/Modal";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { CaretRight, MapPin, Plus, Trash } from "@phosphor-icons/react";
@@ -114,7 +115,7 @@ function BranchesListPage() {
                             title={t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" })}
                             onClick={async (e) => {
                               e.stopPropagation();
-                              if (!window.confirm(t({ uz: `«${name}» filialini oʻchirasizmi?`, ru: `Удалить филиал «${name}»?`, en: `Delete the branch “${name}”?` }))) return;
+                              if (!(await askConfirm({ title: t({ uz: `«${name}» filialini oʻchirasizmi?`, ru: `Удалить филиал «${name}»?`, en: `Delete the branch “${name}”?` }), text: t({ uz: "Filialning rasmlari ham oʻchadi. Buni qaytarib boʻlmaydi.", ru: "Вместе с ним удалятся его фото. Вернуть будет нельзя.", en: "Its photos go with it. This cannot be undone." }), confirm: t({ uz: "Oʻchirish", ru: "Удалить", en: "Delete" }), tone: "danger" }))) return;
                               await deleteCabinetBranch(id, branch.id);
                               await branches.refetch();
                             }}

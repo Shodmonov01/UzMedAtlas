@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { askConfirm } from "@/shared/ui/Modal";
 import { useState } from "react";
 import { CheckCircle, TelegramLogo } from "@phosphor-icons/react";
 import { ownerTelegramInvite, ownerTelegramStatus, telegramDisconnect, type Invite } from "@/shared/api/telegram";
@@ -32,7 +33,7 @@ export function TelegramConnect({ clinicId }: { clinicId: string }) {
         <button
           type="button"
           onClick={async () => {
-            if (!window.confirm(t({ uz: "Telegram xabarnomalarini oʻchirasizmi?", ru: "Отключить уведомления в Telegram?", en: "Turn off Telegram notifications?" }))) return;
+            if (!(await askConfirm({ title: t({ uz: "Telegram xabarnomalarini oʻchirasizmi?", ru: "Отключить уведомления в Telegram?", en: "Turn off Telegram notifications?" }), text: t({ uz: "Yangi soʻrovlar faqat kabinetda koʻrinadi.", ru: "Новые заявки будут видны только в кабинете.", en: "New requests will show only in the cabinet." }), confirm: t({ uz: "Oʻchirish", ru: "Отключить", en: "Turn off" }), tone: "danger" }))) return;
             await telegramDisconnect(`/api/cabinet/telegram/${clinicId}`);
             setInvite(null);
             await qc.invalidateQueries({ queryKey: ["owner-telegram"] });

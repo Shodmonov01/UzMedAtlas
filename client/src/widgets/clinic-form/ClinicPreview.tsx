@@ -1,5 +1,6 @@
 import type { CabinetClinic } from "@/shared/api/cabinet";
 import { CITY_LABELS } from "@/shared/api/client";
+import { cityName } from "@/shared/lib/cities";
 import { BranchMap } from "@/shared/ui/BranchMap";
 import { PhotoCarousel } from "@/shared/ui/PhotoCarousel";
 import { ClinicLogo } from "@/shared/ui/ClinicLogo";
@@ -43,7 +44,7 @@ export function ClinicPreview({ clinic, ru = false }: { clinic: CabinetClinic; r
   const popularRu = lines(clinic.popularServicesRu);
   const popular = popularRu.length ? popularRu : lines(clinic.popularServicesEn);
   const tourism = text(clinic.medicalTourismRu) || text(clinic.medicalTourismEn);
-  const cityLabel = CITY_LABELS[clinic.city] || clinic.city;
+  const cityLabel = ru ? cityName("ru", clinic.city) : CITY_LABELS[clinic.city] || clinic.city;
   const mapBranch = (clinic.branches || []).find(
     (b) => b.lat != null && b.lng != null && Number.isFinite(b.lat) && Number.isFinite(b.lng),
   );

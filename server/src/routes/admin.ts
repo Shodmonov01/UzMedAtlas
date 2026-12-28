@@ -11,6 +11,7 @@ import {
 } from "../lib/auth";
 import { prisma } from "../lib/db";
 import { queueClinicNotification } from "../lib/telegram";
+import { splitTelegramLine } from "../lib/leads";
 import { parseLanguages } from "../lib/format";
 import { checkRateLimit } from "../lib/rate-limit";
 import { publishedFromStatus, buildModerationChecklist } from "../lib/clinic-workflow";
@@ -106,13 +107,14 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!(await isAdminAuthenticated(request))) {
       return reply.code(401).send({ error: "unauthorized" });
     }
-    const [clinics, leads, specialties, moderation] = await Promise.all([
+    const [clinics, leads, specialties, moderation, newLeads] = await Promise.all([
       prisma.clinic.count(),
       prisma.lead.count(),
       prisma.specialty.count(),
       prisma.clinic.count({ where: { status: "moderation" } }),
+      prisma.lead.count({ where: { status: "new" } }),
     ]);
-    return { clinics, leads, specialties, moderation };
+    return { clinics, leads, specialties, moderation, newLeads };
   });
 
   app.get("/api/admin/moderation", async (request, reply) => {
@@ -322,27 +324,34 @@ export async function adminRoutes(app: FastifyInstance) {
     }
     const query = request.query as { status?: string; source?: string; q?: string };
     const q = query.q?.trim();
-    const leads = await prisma.lead.findMany({
-      where: {
-        ...(query.status ? { status: query.status } : {}),
-        ...(query.source ? { source: query.source } : {}),
-        ...(q
-          ? {
-              OR: [
-                { fullName: { contains: q } },
-                { phone: { contains: q } },
-                { email: { contains: q } },
-                { country: { contains: q } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: { createdAt: "desc" },
-      include: { clinic: true, recommendedSpecialty: true },
-      take: 200,
-    });
+    // Everything but the status, so the count of each status can be shown next to the filtered list.
+    const where = {
+      ...(query.source ? { source: query.source } : {}),
+      ...(q
+        ? {
+            OR: [
+              { fullName: { contains: q } },
+              { phone: { contains: q } },
+              { email: { contains: q } },
+              { country: { contains: q } },
+              { clinic: { nameRu: { contains: q } } },
+              { clinic: { nameEn: { contains: q } } },
+            ],
+          }
+        : {}),
+    };
+    const [leads, groups] = await Promise.all([
+      prisma.lead.findMany({
+        where: { ...where, ...(query.status ? { status: query.status } : {}) },
+        orderBy: { createdAt: "desc" },
+        include: { clinic: true, recommendedSpecialty: true },
+        take: 200,
+      }),
+      prisma.lead.groupBy({ by: ["status"], where, _count: { _all: true } }),
+    ]);
 
     return {
+      counts: Object.fromEntries(groups.map((group) => [group.status, group._count._all])),
       items: leads.map((lead) => ({
         id: lead.id,
         fullName: lead.fullName,
@@ -352,7 +361,7 @@ export async function adminRoutes(app: FastifyInstance) {
         contactMethod: lead.contactMethod,
         source: lead.source,
         status: lead.status,
-        medicalNeed: lead.medicalNeed,
+        medicalNeed: splitTelegramLine(lead.medicalNeed).text,
         symptoms: lead.symptoms,
         age: lead.age,
         preferredHours: lead.preferredHours,
@@ -385,7 +394,8 @@ export async function adminRoutes(app: FastifyInstance) {
       include: { clinic: true, recommendedSpecialty: true, emails: true },
     });
     if (!lead) return reply.code(404).send({ error: "not_found" });
-    return lead;
+    const need = splitTelegramLine(lead.medicalNeed);
+    return { ...lead, medicalNeed: need.text, telegram: need.username, telegramPhone: need.phone };
   });
 
   app.patch("/api/admin/leads/:id", async (request, reply) => {

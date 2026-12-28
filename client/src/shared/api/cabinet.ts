@@ -894,8 +894,13 @@ export async function updateCabinetLead(
 }
 
 export async function fetchAdminLeads(params?: { status?: string; source?: string; q?: string }) {
-  const { data } = await api.get<{ items: CabinetLead[] }>("/api/admin/leads", { params });
-  return data.items;
+  const { data } = await api.get<{ items: CabinetLead[]; counts: Record<string, number> }>("/api/admin/leads", { params });
+  return data;
+}
+
+/** What waits for the moderators: clinics to review and new patient requests (the counts in the menu). */
+export async function fetchAdminStats() {
+  return (await api.get<{ moderation: number; newLeads: number }>("/api/admin/stats")).data;
 }
 
 export async function fetchAdminLead(id: string) {

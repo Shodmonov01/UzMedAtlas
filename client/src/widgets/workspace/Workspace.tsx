@@ -2,9 +2,10 @@ import { SITE_NAME, useSeo } from "@/shared/lib/seo";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { adminLogout, cabinetLogout, fetchCabinetClinic } from "@/shared/api/cabinet";
+import { adminLogout, cabinetLogout, fetchAdminStats, fetchCabinetClinic } from "@/shared/api/cabinet";
 import { adminProfile } from "@/shared/api/telegram";
 import { ArrowIcon } from "@/shared/ui/ArrowIcon";
+import { ConfirmHost } from "@/shared/ui/Modal";
 import { ClinicLogo } from "@/shared/ui/ClinicLogo";
 
 /** Line icons of the workspace, drawn like the rest of the site's icons (1.8px strokes, round ends). */
@@ -157,7 +158,7 @@ export function WorkspaceShell({ kind, children }: { kind: Kind; children: React
   useSeo({ title: `${roleLabel} | ${SITE_NAME}`, noindex: true });
 
   return (
-    <div className={`ws${open ? " is-open" : ""}`}>
+    <div className={`ws${kind === "moderation" ? " is-desk" : ""}${open ? " is-open" : ""}`}>
       <div className="ws-top">
         <Link to={kind === "cabinet" ? "/cabinet" : "/moderation"} className="ws-brand">
           <img src="/brand/logo.svg?v=2" alt="" width={36} height={36} />
@@ -179,16 +180,13 @@ export function WorkspaceShell({ kind, children }: { kind: Kind; children: React
             <span>{ru ? "медицинских организаций" : "of Medical Organizations"}</span>
           </span>
         </Link>
-        <p className="ws-role">
-          <i aria-hidden="true" />
-          {roleLabel}
-        </p>
         {kind === "cabinet" ? <CabinetNav pathname={pathname} /> : <ModerationNav pathname={pathname} />}
         <SideFoot kind={kind} />
       </aside>
       <main className="ws-main" id="main">
         <div className="ws-main-inner">{children}</div>
       </main>
+      <ConfirmHost cancelLabel={ru ? "Отмена" : "Cancel"} closeLabel={ru ? "Закрыть" : "Close"} />
     </div>
   );
 }
@@ -253,17 +251,20 @@ function CabinetNav({ pathname }: { pathname: string }) {
 
 function ModerationNav({ pathname }: { pathname: string }) {
   const profile = useQuery({ queryKey: ["admin-profile"], queryFn: adminProfile, retry: false });
+  const stats = useQuery({ queryKey: ["admin-stats"], queryFn: fetchAdminStats, retry: false, refetchInterval: 60_000 });
   const queueActive = pathname === "/moderation" || pathname === "/moderation/" || /^\/moderation\/(?!leads|team|telegram|login)[^/]+$/.test(pathname);
   return (
     <nav className="ws-nav" aria-label="Модерация">
       <p className="ws-nav-title">Модерация</p>
       <Link to="/moderation" className={queueActive ? "is-active" : undefined}>
         <WsIcon name="queue" />
-        Очередь клиник
+        Клиники
+        {stats.data?.moderation ? <b>{stats.data.moderation}</b> : null}
       </Link>
-      <Link to="/moderation/leads" search={{ status: undefined, source: undefined, q: undefined }} className={pathname.startsWith("/moderation/leads") ? "is-active" : undefined}>
+      <Link to="/moderation/leads" search={{}} className={pathname.startsWith("/moderation/leads") ? "is-active" : undefined}>
         <WsIcon name="inbox" />
-        Заявки пациентов
+        Заявки
+        {stats.data?.newLeads ? <b>{stats.data.newLeads}</b> : null}
       </Link>
       <Link to="/moderation/telegram" className={pathname.startsWith("/moderation/telegram") ? "is-active" : undefined}>
         <WsIcon name="send" />

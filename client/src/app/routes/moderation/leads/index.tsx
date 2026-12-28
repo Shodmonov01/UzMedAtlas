@@ -1,153 +1,171 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
+import { ChatsCircle, CheckCircle, MagnifyingGlass, Sparkle, Tray } from "@phosphor-icons/react";
 import { adminMe, fetchAdminLeads } from "@/shared/api/cabinet";
-import { LeadStatusBadge } from "@/shared/ui/StatusBadge";
-import { PageHead, WsLoading, WsNote } from "@/widgets/workspace/Workspace";
+import { WayIcon, initials, prettyPhone, when } from "@/widgets/cabinet/lead-parts";
+import { CONTACT_TEXT, LEAD_STATUS_TEXT } from "@/widgets/cabinet/lead-text";
+import { LeadPanel } from "@/widgets/moderation/LeadPanel";
+import { WsLoading, WsNote, WsToast } from "@/widgets/workspace/Workspace";
+
+type Search = { status?: string; source?: string; q?: string; lead?: string };
+const word = (value: unknown) => (typeof value === "string" && value ? value : undefined);
 
 export const Route = createFileRoute("/moderation/leads/")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    status: typeof search.status === "string" ? search.status : undefined,
-    source: typeof search.source === "string" ? search.source : undefined,
-    q: typeof search.q === "string" ? search.q : undefined,
+  // ?lead=<id>: the open request.
+  validateSearch: (search: Record<string, unknown>): Search => ({
+    status: word(search.status),
+    source: word(search.source),
+    q: word(search.q),
+    lead: typeof search.lead === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(search.lead) ? search.lead : undefined,
   }),
   component: AdminLeadsPage,
 });
 
-const STATUSES = [
+const STATS = [
+  { value: "new", label: "Новые", note: "ждут ответа", icon: <Sparkle size={18} /> },
+  { value: "contacted", label: "На связи", note: "в работе", icon: <ChatsCircle size={18} /> },
+  { value: "closed", label: "Закрыты", note: "завершены", icon: <CheckCircle size={18} /> },
+  { value: undefined, label: "Все заявки", note: "всего", icon: <Tray size={18} /> },
+];
+const SOURCES = [
   { value: undefined, label: "Все" },
-  { value: "new", label: "Новые" },
-  { value: "contacted", label: "На связи" },
-  { value: "closed", label: "Закрыты" },
+  { value: "catalog", label: "Каталог" },
+  { value: "checker", label: "Health Checker" },
 ];
 
+/** Every patient request: count cards that filter, one table, and the request itself in a panel over it. */
 function AdminLeadsPage() {
   const navigate = useNavigate();
-  const search = Route.useSearch();
-  const [q, setQ] = useState(search.q || "");
+  const { lead: openId, ...filters } = Route.useSearch();
+  const [q, setQ] = useState(filters.q || "");
+  const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
   const auth = useQuery({ queryKey: ["admin-me"], queryFn: adminMe, retry: false });
   const leads = useQuery({
-    queryKey: ["admin-leads", search],
-    queryFn: () => fetchAdminLeads(search),
+    queryKey: ["admin-leads", filters],
+    queryFn: () => fetchAdminLeads(filters),
     enabled: auth.data === true,
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
   });
 
   useEffect(() => {
-    if (auth.isError || auth.data === false) {
-      void navigate({ to: "/moderation/login" });
-    }
+    if (auth.isError || auth.data === false) void navigate({ to: "/moderation/login" });
   }, [auth.data, auth.isError, navigate]);
+
+  // The search runs by itself a moment after the typing stops.
+  const applied = filters.q || "";
+  useEffect(() => {
+    const next = q.trim();
+    if (next === applied) return;
+    const timer = window.setTimeout(() => void navigate({ to: "/moderation/leads", search: (prev: Search) => ({ ...prev, q: next || undefined }), replace: true, resetScroll: false }), 350);
+    return () => window.clearTimeout(timer);
+  }, [q, applied, navigate]);
 
   if (auth.isLoading || !auth.data) return <WsLoading label="Проверка сессии…" />;
 
-  const go = (next: Partial<typeof search>) => void navigate({ to: "/moderation/leads", search: { ...search, ...next } });
+  const go = (next: Search) => void navigate({ to: "/moderation/leads", search: { ...filters, lead: openId, ...next }, resetScroll: false });
+  const items = leads.data?.items ?? [];
+  const counts = leads.data?.counts ?? {};
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  const current = filters.status ? counts[filters.status] ?? 0 : total;
+  const active = STATS.find((s) => s.value === filters.status) ?? STATS[3];
 
   return (
-    <div className="ws-stack">
-      <PageHead
-        eyebrow="Модерация"
-        title="Заявки пациентов"
-        lead="Все обращения со страниц клиник и из Health Checker. Клиника видит свои заявки в кабинете; здесь — общий список."
-      />
-
-      <div className="ws-toolbar">
-        <div className="flex flex-wrap gap-2">
-          <div className="ws-seg" role="tablist" aria-label="Статус">
-            {STATUSES.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                role="tab"
-                aria-selected={search.status === item.value}
-                className={search.status === item.value ? "is-active" : undefined}
-                onClick={() => go({ status: item.value })}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          <div className="ws-seg" role="tablist" aria-label="Источник">
-            {[
-              { value: undefined, label: "Все источники" },
-              { value: "catalog", label: "Каталог" },
-              { value: "checker", label: "Health Checker" },
-            ].map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                role="tab"
-                aria-selected={search.source === item.value}
-                className={search.source === item.value ? "is-active" : undefined}
-                onClick={() => go({ source: item.value })}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+    <div className="lx">
+      <header className="lx-head">
+        <div className="min-w-0">
+          <h1>Заявки</h1>
+          <p className="lx-sub">Обращения пациентов ко всем клиникам</p>
         </div>
-        <form
-          className="ws-search"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            go({ q: q.trim() || undefined });
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Имя, телефон или клиника" aria-label="Поиск заявок" />
-          <button type="submit" className="ws-pill is-ink">
-            Найти
+      </header>
+
+      <div className="lx-stats" role="group" aria-label="Фильтр по статусу">
+        {STATS.map((s) => (
+          <button key={s.label} type="button" aria-pressed={filters.status === s.value} className={`lx-stat is-${s.value ?? "all"}${filters.status === s.value ? " is-active" : ""}`} onClick={() => go({ status: s.value })}>
+            <span className="lx-stat-top">
+              <i>{s.icon}</i>
+              {s.label}
+            </span>
+            <strong>{leads.data ? (s.value ? counts[s.value] ?? 0 : total) : "–"}</strong>
+            <small>{s.note}</small>
           </button>
-        </form>
+        ))}
       </div>
 
-      {leads.isLoading ? <WsLoading label="Загружаем заявки…" inline /> : null}
-      {leads.isError ? <WsNote tone="danger" title="Не удалось загрузить заявки" /> : null}
-      {!leads.isLoading && leads.data?.length === 0 ? (
-        <div className="ws-empty">
-          <span className="ws-empty-mark">
-            <img src="/brand/logo.svg?v=2" alt="" width={40} height={40} />
-          </span>
-          <h2>Заявок нет</h2>
-          <p>По этим фильтрам ничего не нашлось. Сбросьте фильтры или измените запрос.</p>
+      <section className="lx-card lx-board" aria-label={active.label}>
+        <div className="lx-board-head">
+          <h2>
+            {active.label}
+            <span>{current}</span>
+          </h2>
+          <div className="lx-tools">
+            <div className="lx-pills" role="group" aria-label="Источник">
+              {SOURCES.map((s) => (
+                <button key={s.label} type="button" aria-pressed={filters.source === s.value} className={filters.source === s.value ? "is-active" : undefined} onClick={() => go({ source: s.value })}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <label className="lx-search">
+              <MagnifyingGlass size={17} aria-hidden="true" />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Имя, телефон или клиника" aria-label="Поиск по заявкам" />
+            </label>
+          </div>
         </div>
-      ) : null}
 
-      {leads.data?.length ? (
-        <div className="ws-table-wrap">
-          <table className="ws-table">
+        {leads.isLoading ? <WsLoading label="Загружаем заявки…" /> : null}
+        {leads.isError ? <WsNote tone="danger" title="Не удалось загрузить заявки" /> : null}
+        {leads.data && !items.length ? <p className="lx-none">{applied || filters.status || filters.source ? "По этим условиям ничего не нашлось" : "Заявок пока нет"}</p> : null}
+        {items.length ? (
+          <table className="lx-table is-leads">
             <thead>
               <tr>
-                <th>Пациент</th>
-                <th>Клиника</th>
-                <th>Источник</th>
-                <th>Статус</th>
-                <th>Дата</th>
+                <th className="is-who">Пациент</th>
+                <th className="is-clinic">Клиника</th>
+                <th className="is-need">Запрос</th>
+                <th className="is-way">Связь</th>
+                <th className="is-when">Когда</th>
+                <th className="is-state">Статус</th>
               </tr>
             </thead>
             <tbody>
-              {leads.data.map((lead) => (
-                <tr key={lead.id}>
-                  <td>
-                    <Link to="/moderation/leads/$id" params={{ id: lead.id }}>
-                      {lead.fullName}
-                    </Link>
-                    <small>{lead.phone}</small>
+              {items.map((lead) => (
+                <tr key={lead.id} className={`lx-row is-${lead.status}${lead.id === openId ? " is-active" : ""}`} onClick={() => go({ lead: lead.id })}>
+                  <td className="is-who">
+                    <button type="button" className="lx-who" aria-haspopup="dialog">
+                      <span className="lx-avatar">{initials(lead.fullName)}</span>
+                      <span className="lx-who-text">
+                        <strong>{lead.fullName}</strong>
+                        <small>{prettyPhone(lead.phone)}</small>
+                      </span>
+                    </button>
                   </td>
-                  <td>{lead.clinic?.nameRu || lead.clinic?.nameEn || "—"}</td>
-                  <td>{lead.source === "checker" ? "Health Checker" : "Каталог"}</td>
-                  <td>
-                    <LeadStatusBadge status={lead.status} ru />
+                  <td className="is-clinic">{lead.clinic?.nameRu || lead.clinic?.nameEn || "—"}</td>
+                  <td className="is-need">{(lead.symptoms || lead.medicalNeed || "").trim() || "—"}</td>
+                  <td className="is-way">
+                    <span className="lx-way">
+                      <WayIcon method={lead.contactMethod} look="mark" />
+                      {CONTACT_TEXT[lead.contactMethod]?.ru ?? lead.contactMethod}
+                    </span>
                   </td>
-                  <td className="whitespace-nowrap text-muted">{new Date(lead.createdAt).toLocaleString("ru-RU", { dateStyle: "medium", timeStyle: "short" })}</td>
+                  <td className="is-when">
+                    <time dateTime={lead.createdAt}>{when("ru", lead.createdAt).short}</time>
+                  </td>
+                  <td className="is-state">
+                    <span className={`lx-state is-${lead.status}`}>{LEAD_STATUS_TEXT[lead.status]?.ru ?? lead.status}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-      ) : null}
+        ) : null}
+        {current > items.length && items.length ? <p className="lx-note">Показаны последние {items.length}. Чтобы найти более старую заявку, воспользуйтесь поиском.</p> : null}
+      </section>
+
+      {openId ? <LeadPanel key={openId} id={openId} onClose={() => go({ lead: undefined })} onSaved={setToast} /> : null}
+      <WsToast message={toast} onDone={clearToast} />
     </div>
   );
 }
